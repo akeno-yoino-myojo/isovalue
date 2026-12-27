@@ -1,11 +1,13 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
   AlertCircle,
   BarChart3,
   Bus,
+  HelpCircle,
   Loader2,
   Map as MapIcon,
   MapPin,
@@ -1560,6 +1562,13 @@ export default function AppShell() {
             </button>
           );
         })}
+        <Link
+          href="/help"
+          className="relative flex h-full flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+        >
+          <HelpCircle className="h-4 w-4" strokeWidth={1.75} />
+          <span>ヘルプ</span>
+        </Link>
       </nav>
 
       <MethodologyModal
