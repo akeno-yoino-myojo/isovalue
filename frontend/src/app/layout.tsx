@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans_JP } from "next/font/google";
 import "./globals.css";
 
@@ -18,6 +18,12 @@ const notoSansJp = Noto_Sans_JP({
 export const metadata: Metadata = {
   title: "IsoValue",
   description: "公共交通の実質到達時間と地価を掛け合わせる空間価値リサーチツール。",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 const themeInitScript = `

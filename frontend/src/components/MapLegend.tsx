@@ -42,6 +42,7 @@ export default function MapLegend({
   timelineBaseYear,
   isDark,
 }: MapLegendProps) {
+  const [mobileOpen, setMobileOpen] = React.useState(false);
   let title = "穴場スコア（割安率）";
   let gradient = isDark
     ? "linear-gradient(90deg, #E15370 0%, #D98B36 25%, #64748B 50%, #2DBEAF 75%, #38BDF8 100%)"
@@ -107,10 +108,29 @@ export default function MapLegend({
       ];
 
   return (
-    <div
-      className="absolute bottom-3 left-3 z-20 w-[248px] rounded border border-[var(--border-strong)] px-3 py-2"
-      style={{ backgroundColor: "var(--legend-bg)" }}
-    >
+    <>
+      {/* Mobile compact toggle pill */}
+      <button
+        type="button"
+        onClick={() => setMobileOpen((v) => !v)}
+        className="sm:hidden absolute bottom-2.5 left-2.5 z-20 flex items-center gap-1.5 rounded border border-[var(--border-strong)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--text-primary)]"
+        style={{ backgroundColor: "var(--legend-bg)" }}
+      >
+        <span
+          className="inline-block h-2 w-4 rounded-[1px] border border-[var(--border-strong)]"
+          style={{ background: gradient }}
+        />
+        <span>凡例</span>
+        <span className="text-[9px] tabular-nums text-[var(--accent)]">Res {lodRes}</span>
+      </button>
+
+      {/* Legend Card (collapsible on < sm, always visible on sm+) */}
+      <div
+        className={`${
+          mobileOpen ? "block bottom-11 left-2.5" : "hidden"
+        } sm:block absolute sm:bottom-3 sm:left-3 z-20 w-[236px] sm:w-[248px] rounded border border-[var(--border-strong)] px-3 py-2`}
+        style={{ backgroundColor: "var(--legend-bg)" }}
+      >
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="truncate text-[10px] font-semibold tracking-tight text-[var(--text-secondary)]">
           {title}
@@ -150,6 +170,7 @@ export default function MapLegend({
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

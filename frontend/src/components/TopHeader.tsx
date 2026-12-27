@@ -123,8 +123,8 @@ export default function TopHeader({
   const primaryId = selectedDestIds[0] ?? "tokyo";
 
   return (
-    <header className="flex h-[50px] shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3">
-      {/* Brand */}
+    <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 lg:h-[50px] lg:flex-nowrap lg:px-3 lg:py-0">
+      {/* Row 1 Left: Brand + Mode Switcher */}
       <div className="flex shrink-0 items-center gap-2">
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[var(--accent)] text-[var(--accent-fg)]">
           <TrainFront className="h-4 w-4" strokeWidth={1.75} />
@@ -134,24 +134,25 @@ export default function TopHeader({
         </h1>
       </div>
 
-      {/* Center Mode Switcher */}
-      <div className="flex shrink-0 items-center rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5">
+      {/* Mode Switcher */}
+      <div className="order-2 lg:order-2 flex shrink-0 items-center rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5">
         <button
           type="button"
           onClick={() => onModeChange("buyer")}
-          className={`flex items-center gap-1 whitespace-nowrap rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
+          className={`flex items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 lg:px-2.5 text-[11px] lg:text-xs font-medium transition-colors ${
             mode === "buyer"
               ? "bg-[var(--accent)] text-[var(--accent-fg)]"
               : "text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
           }`}
         >
           <Home className="h-3.5 w-3.5" strokeWidth={1.75} />
-          物件選び
+          <span className="hidden sm:inline">物件選び</span>
+          <span className="sm:hidden">物件</span>
         </button>
         <button
           type="button"
           onClick={() => onModeChange("planner")}
-          className={`flex items-center gap-1 whitespace-nowrap rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
+          className={`flex items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 lg:px-2.5 text-[11px] lg:text-xs font-medium transition-colors ${
             mode === "planner"
               ? "bg-[var(--accent)] text-[var(--accent-fg)]"
               : "text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
@@ -162,8 +163,74 @@ export default function TopHeader({
         </button>
       </div>
 
-      {/* Right Controls */}
-      <div className="flex shrink-0 items-center gap-1.5">
+      {/* Right Utility Buttons (Row 1 right on mobile, far right on desktop) */}
+      <div className="order-3 lg:order-4 flex shrink-0 items-center gap-1">
+        {/* Share URL button */}
+        <button
+          type="button"
+          onClick={onShareUrl}
+          aria-label="条件URLを共有"
+          className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border px-1.5 lg:px-2 text-xs font-medium transition-colors ${
+            copiedShare
+              ? "border-[var(--pos-border)] bg-[var(--pos-bg)] text-[var(--pos-text)]"
+              : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
+          }`}
+          title="現在の条件をURLでコピー・共有"
+        >
+          {copiedShare ? (
+            <Check className="h-3.5 w-3.5" strokeWidth={2} />
+          ) : (
+            <Share2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+          )}
+          <span className="hidden lg:inline">{copiedShare ? "コピー済" : "共有"}</span>
+        </button>
+
+        {/* Timeline toggle */}
+        <button
+          type="button"
+          onClick={onToggleTimeline}
+          aria-label="タイムライン推移"
+          className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border px-1.5 lg:px-2 text-xs font-medium transition-colors tabular-nums ${
+            timelineActive
+              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+              : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
+          }`}
+          title="2016〜2026年 タイムライン変遷"
+        >
+          <History className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <span className="hidden sm:inline">{timelineActive ? `${timelineYear}年` : "推移"}</span>
+        </button>
+
+        {/* Methodology modal */}
+        <button
+          type="button"
+          onClick={onOpenMethodology}
+          aria-label="仕様・データ出典"
+          className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 lg:px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)]"
+          title="数理モデル・データ出典"
+        >
+          <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <span className="hidden xl:inline">仕様</span>
+        </button>
+
+        {/* Global Light/Dark Theme Toggle */}
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={isDark ? "ライトモードに切替" : "ダークモードに切替"}
+          title={isDark ? "ライトモードに切替" : "ダークモードに切替"}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
+        >
+          {isDark ? (
+            <Sun className="h-4 w-4" strokeWidth={1.75} />
+          ) : (
+            <Moon className="h-4 w-4" strokeWidth={1.75} />
+          )}
+        </button>
+      </div>
+
+      {/* Destination + Multi + Departure Time (Full-width Row 2 on mobile, middle-right on desktop) */}
+      <div className="order-4 lg:order-3 flex w-full min-w-0 items-center gap-1.5 lg:w-auto lg:ml-auto lg:shrink-0">
         {/* Primary destination selector or compact multi-dest pill */}
         {!isMulti ? (
           <StationSearchCombobox
@@ -215,7 +282,7 @@ export default function TopHeader({
           </button>
 
           {multiOpen && (
-            <div className="absolute right-0 top-[calc(100%+4px)] z-50 w-[310px] overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-surface)]">
+            <div className="fixed left-2.5 right-2.5 top-[90px] z-50 lg:absolute lg:left-auto lg:right-0 lg:top-[calc(100%+4px)] lg:w-[310px] overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-surface)]">
               <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1.5">
                 <span className="text-[11px] font-semibold text-[var(--text-primary)]">
                   目的地リスト（最大3駅）
@@ -364,7 +431,7 @@ export default function TopHeader({
           </button>
 
           {timeOpen && (
-            <div className="absolute right-0 top-[36px] z-50 w-[264px] rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 space-y-2.5">
+            <div className="fixed left-2.5 right-2.5 top-[90px] z-50 lg:absolute lg:left-auto lg:right-0 lg:top-[36px] lg:w-[264px] rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 space-y-2.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                   {formatHourHHMM(departureHour)} 発
@@ -419,66 +486,6 @@ export default function TopHeader({
             </div>
           )}
         </div>
-
-        {/* Share URL button */}
-        <button
-          type="button"
-          onClick={onShareUrl}
-          className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 text-xs font-medium transition-colors ${
-            copiedShare
-              ? "border-[var(--pos-border)] bg-[var(--pos-bg)] text-[var(--pos-text)]"
-              : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
-          }`}
-          title="現在の条件をURLでコピー・共有"
-        >
-          {copiedShare ? (
-            <Check className="h-3.5 w-3.5" strokeWidth={2} />
-          ) : (
-            <Share2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-          )}
-          <span className="hidden lg:inline">{copiedShare ? "コピー済" : "共有"}</span>
-        </button>
-
-        {/* Timeline toggle */}
-        <button
-          type="button"
-          onClick={onToggleTimeline}
-          className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 text-xs font-medium transition-colors tabular-nums ${
-            timelineActive
-              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
-              : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
-          }`}
-          title="2016〜2026年 タイムライン変遷"
-        >
-          <History className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span className="hidden sm:inline">{timelineActive ? `${timelineYear}年` : "推移"}</span>
-        </button>
-
-        {/* Methodology modal */}
-        <button
-          type="button"
-          onClick={onOpenMethodology}
-          className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)]"
-          title="数理モデル・データ出典"
-        >
-          <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span className="hidden xl:inline">仕様</span>
-        </button>
-
-        {/* Global Light/Dark Theme Toggle */}
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={isDark ? "ライトモードに切替" : "ダークモードに切替"}
-          title={isDark ? "ライトモードに切替" : "ダークモードに切替"}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
-        >
-          {isDark ? (
-            <Sun className="h-4 w-4" strokeWidth={1.75} />
-          ) : (
-            <Moon className="h-4 w-4" strokeWidth={1.75} />
-          )}
-        </button>
       </div>
     </header>
   );

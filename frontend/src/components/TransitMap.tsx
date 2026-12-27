@@ -439,6 +439,9 @@ export default function TransitMap({
           return Math.max(80, (d.undervalued_score_adj + 50) * 30) + boost;
         },
         onHover: (info: PickingInfo<ComputedCell>) => {
+          if (typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches) {
+            return;
+          }
           if (!busDrawingMode && info.object) {
             setHoverInfo({ x: info.x, y: info.y, cell: info.object });
           } else {
@@ -799,7 +802,7 @@ export default function TransitMap({
       </Map>
 
       {/* Top-Right Compact Single-Row Layer Toggle Toolbar */}
-      <div className="absolute top-3 right-3 z-20 flex flex-nowrap items-center gap-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1 overflow-x-auto max-w-[calc(100%-24px)]">
+      <div className="absolute top-2 right-2 sm:top-3 sm:right-3 z-20 flex flex-nowrap items-center gap-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] p-0.5 sm:p-1 overflow-x-auto max-w-[calc(100%-16px)]">
         {mode === "buyer" && (
           <>
             {[

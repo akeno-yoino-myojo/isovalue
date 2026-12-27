@@ -188,9 +188,9 @@ export default function StationSearchCombobox({
   const inputValue = open ? query : selectedDest?.name ?? "";
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative flex-1 min-w-0 lg:flex-none">
       <div
-        className={`flex h-8 w-[185px] sm:w-[215px] items-center gap-1.5 rounded border px-2 transition-colors ${
+        className={`flex h-8 w-full lg:w-[215px] items-center gap-1.5 rounded border px-2 transition-colors ${
           open
             ? "border-[var(--accent)] bg-[var(--bg-surface)]"
             : "border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]"
@@ -249,7 +249,7 @@ export default function StationSearchCombobox({
           id={listboxId}
           role="listbox"
           aria-label="目的駅候補"
-          className="absolute right-0 top-[calc(100%+4px)] z-50 w-[320px] sm:w-[360px] overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+          className="fixed left-2.5 right-2.5 top-[90px] z-50 lg:absolute lg:left-auto lg:right-0 lg:top-[calc(100%+4px)] lg:w-[360px] overflow-hidden rounded border border-[var(--border-strong)] bg-[var(--bg-surface)]"
         >
           {!showSearchResults ? (
             <div className="divide-y divide-[var(--border-hairline)]">

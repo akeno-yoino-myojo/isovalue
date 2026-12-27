@@ -4,11 +4,14 @@ import React from "react";
 import dynamic from "next/dynamic";
 import {
   AlertCircle,
+  BarChart3,
   Bus,
   Loader2,
+  Map as MapIcon,
   MapPin,
   Search,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { cellToParent, cellToChildren } from "h3-js";
 import {
@@ -83,6 +86,7 @@ export default function AppShell() {
   const [mode, setMode] = React.useState<AppMode>("buyer");
   const [buyerPanelTab, setBuyerPanelTab] = React.useState<"explore" | "detail">("explore");
   const [plannerPanelTab, setPlannerPanelTab] = React.useState<"rail" | "bus" | "detail">("rail");
+  const [mobileSheet, setMobileSheet] = React.useState<"map" | "controls" | "detail" | "charts">("map");
 
   // Global Light / Dark theme (SSR-safe default "light", synced on mount from inline script)
   const [theme, setTheme] = React.useState<"light" | "dark">("light");
@@ -712,6 +716,7 @@ export default function AppShell() {
       } else {
         setPlannerPanelTab("detail");
       }
+      setMobileSheet("detail");
     },
     [mode]
   );
@@ -911,7 +916,7 @@ export default function AppShell() {
   }, []);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <TopHeader
         mode={mode}
         onModeChange={setMode}
@@ -1056,7 +1061,7 @@ export default function AppShell() {
           />
         </section>
 
-        <aside className="flex w-[360px] shrink-0 flex-col border-l border-[var(--border-hairline)] bg-[var(--bg-surface)] min-h-0">
+        <aside className="hidden lg:flex w-[360px] shrink-0 flex-col border-l border-[var(--border-hairline)] bg-[var(--bg-surface)] min-h-0">
           {mode === "buyer" ? (
             <>
               <div className="flex shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
@@ -1265,6 +1270,297 @@ export default function AppShell() {
           )}
         </aside>
       </div>
+
+      {/* Mobile Floating Bus-Drawing Controls (when drawing on map) */}
+      {busDrawingMode && mobileSheet === "map" && (
+        <div className="lg:hidden fixed inset-x-2.5 bottom-[60px] z-30 flex items-center justify-between gap-2 rounded border border-[var(--warn-border)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
+          <span className="font-semibold text-[var(--warn-text)] tabular-nums">
+            停留所 {draftBusStops.length}個
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setDraftBusStops((prev) => prev.slice(0, -1))}
+              disabled={draftBusStops.length === 0}
+              className="rounded-sm border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2 py-1 text-[11px] font-medium disabled:opacity-40"
+            >
+              戻す
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handleCommitDraftBusRoute();
+                setMobileSheet("controls");
+              }}
+              disabled={draftBusStops.length < 2}
+              className="rounded-sm bg-[#0F766E] px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-40"
+            >
+              確定
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBusDrawingMode(false);
+                setDraftBusStops([]);
+              }}
+              className="rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-medium text-[var(--neg-text)]"
+            >
+              中止
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Bottom Sheet Overlay (< lg) */}
+      {mobileSheet !== "map" && (
+        <div className="lg:hidden fixed inset-x-0 bottom-[52px] z-40 flex max-h-[76dvh] min-h-[42dvh] flex-col border-t border-[var(--border-strong)] bg-[var(--bg-surface)]">
+          {/* Sheet Header */}
+          <div className="flex h-10 shrink-0 items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+              {mobileSheet === "controls"
+                ? mode === "buyer"
+                  ? "探索条件・TOP10"
+                  : "事業者シミュレーション"
+                : mobileSheet === "detail"
+                ? "エリア詳細"
+                : "分析グラフ"}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMobileSheet("map")}
+              className="flex items-center gap-1 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)]"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+              地図を見る
+            </button>
+          </div>
+
+          {/* Sheet Content */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {mobileSheet === "controls" ? (
+              mode === "buyer" ? (
+                <BuyerSidebar
+                  budgetRangeMan={budgetRangeMan}
+                  onBudgetRangeChange={(r) => {
+                    setBudgetRangeMan(r);
+                    setUseConstraintScale(true);
+                  }}
+                  timeRangeMin={timeRangeMin}
+                  onTimeRangeChange={(r) => {
+                    setTimeRangeMin(r);
+                    setUseConstraintScale(true);
+                  }}
+                  sortMode={buyerSortMode}
+                  onSortModeChange={handleSortModeChange}
+                  landUseFilter={landUseFilter}
+                  onLandUseFilterChange={setLandUseFilter}
+                  marketStats={marketStats}
+                  onExportCsv={handleExportBuyerCsv}
+                  penaltyEnabled={penaltyEnabled}
+                  onTogglePenalty={() => setPenaltyEnabled((v) => !v)}
+                  penaltyMinutes={penaltyMinutes}
+                  onPenaltyMinutesChange={setPenaltyMinutes}
+                  lines={lines}
+                  selectedBuyerLineId={buyerLineId}
+                  onSelectBuyerLine={handleSelectBuyerLine}
+                  timeslot={timeslot}
+                  regression={regression}
+                  matchedCells={matchedBuyerCells}
+                  totalCellCount={computedCells.length}
+                  selectedH3={selectedH3}
+                  onSelectCell={(c) => handleSelectCell(c, true)}
+                  destLabel={destLabel}
+                  resolvedAddresses={resolvedAddresses}
+                />
+              ) : (
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <div className="flex shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+                    <button
+                      type="button"
+                      onClick={() => setPlannerPanelTab("rail")}
+                      className={`flex flex-1 items-center justify-center gap-1 py-2 text-xs font-medium border-b-2 ${
+                        plannerPanelTab !== "bus"
+                          ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)]"
+                          : "border-transparent text-[var(--text-muted)]"
+                      }`}
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      鉄道ダイヤ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPlannerPanelTab("bus")}
+                      className={`flex flex-1 items-center justify-center gap-1 py-2 text-xs font-medium border-b-2 ${
+                        plannerPanelTab === "bus"
+                          ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)]"
+                          : "border-transparent text-[var(--text-muted)]"
+                      }`}
+                    >
+                      <Bus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      新規バス
+                      {busRoutes.length > 0 && (
+                        <span className="rounded-sm bg-[var(--bg-muted)] px-1 text-[10px] font-semibold text-[var(--accent)] tabular-nums">
+                          {busRoutes.length}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                  <PlannerSidebar
+                    activeTab={plannerPanelTab === "bus" ? "bus" : "rail"}
+                    lines={lines}
+                    selectedLineId={selectedLineId}
+                    onSelectLine={handleSelectLine}
+                    timeslot={timeslot}
+                    departureHour={departureHour}
+                    newFreq={newFreq}
+                    onNewFreqChange={setNewFreq}
+                    targetSpeedKmh={targetSpeedKmh}
+                    onTargetSpeedKmhChange={setTargetSpeedKmh}
+                    onResetSimulation={handleResetSimulation}
+                    regression={regression}
+                    simulation={simulation}
+                    scenarioA={scenarioA}
+                    scenarioB={scenarioB}
+                    onSaveScenario={handleSaveScenario}
+                    onClearScenario={handleClearScenario}
+                    onExportPlannerCsv={handleExportPlannerCsv}
+                    stationInterventions={stationInterventions}
+                    onToggleStationIntervention={handleToggleStationIntervention}
+                    onUpdateStationIntervention={handleUpdateStationIntervention}
+                    onClearStationInterventions={() => setStationInterventions({})}
+                    busDrawingMode={busDrawingMode}
+                    onToggleBusDrawing={() => {
+                      const next = !busDrawingMode;
+                      setBusDrawingMode(next);
+                      setPlannerPanelTab("bus");
+                      if (next) setMobileSheet("map");
+                    }}
+                    draftBusStops={draftBusStops}
+                    onUndoDraftStop={() => setDraftBusStops((prev) => prev.slice(0, -1))}
+                    onCommitDraftBusRoute={handleCommitDraftBusRoute}
+                    onCancelDraftBusRoute={() => {
+                      setBusDrawingMode(false);
+                      setDraftBusStops([]);
+                    }}
+                    draftBusConfig={draftBusConfig}
+                    onDraftBusConfigChange={(patch) =>
+                      setDraftBusConfig((prev) => ({ ...prev, ...patch }))
+                    }
+                    busRoutes={busRoutes}
+                    onToggleBusRouteEnabled={(id) =>
+                      setBusRoutes((prev) =>
+                        prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r))
+                      )
+                    }
+                    onUpdateBusRoute={(id, patch) =>
+                      setBusRoutes((prev) =>
+                        prev.map((r) => (r.id === id ? { ...r, ...patch } : r))
+                      )
+                    }
+                    onDeleteBusRoute={(id) =>
+                      setBusRoutes((prev) => prev.filter((r) => r.id !== id))
+                    }
+                    onClearAllBusRoutes={() => setBusRoutes([])}
+                    onAddSampleBusRoute={() => {
+                      handleAddSampleBusRoute();
+                      setMobileSheet("map");
+                    }}
+                    isDark={isDark}
+                  />
+                </div>
+              )
+            ) : mobileSheet === "detail" ? (
+              <CellInspector
+                cell={selectedCell}
+                mode={mode}
+                destName={destLabel}
+                linesById={linesById}
+                resolvedAddress={activeResolvedAddress}
+                addressLoading={activeAddressLoading}
+                marketStats={marketStats}
+                cellTrajectory={selectedTrajectory}
+                isDark={isDark}
+                timelineActive={timelineActive}
+                timelineYear={timelineYear}
+                timelineBaseYear={timelineBaseYear}
+                onBackToList={() => setMobileSheet("controls")}
+              />
+            ) : (
+              <AnalyticsDrawer
+                open={true}
+                onToggle={() => setMobileSheet("map")}
+                mode={mode}
+                cells={mode === "buyer" ? matchedBuyerCells : allActiveCells}
+                regression={regression}
+                selectedH3={selectedH3}
+                onSelectCell={(c) => handleSelectCell(c, false)}
+                destName={destLabel}
+                simulation={simulation}
+                timelineData={timelineData}
+                timelineActive={timelineActive}
+                timelineYear={timelineYear}
+                selectedTrajectory={selectedTrajectory}
+                isDark={isDark}
+                mobileEmbedded
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Bottom Navigation Bar (< lg) */}
+      <nav
+        aria-label="モバイルナビゲーション"
+        className="lg:hidden flex h-[52px] shrink-0 items-center border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)]"
+      >
+        {[
+          { id: "map" as const, label: "地図", icon: MapIcon },
+          {
+            id: "controls" as const,
+            label: mode === "buyer" ? "探索" : "試算",
+            icon: SlidersHorizontal,
+            badge: mode === "buyer" ? matchedBuyerCells.length : undefined,
+          },
+          {
+            id: "detail" as const,
+            label: "詳細",
+            icon: MapPin,
+            dot: Boolean(selectedCell),
+          },
+          { id: "charts" as const, label: "グラフ", icon: BarChart3 },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = mobileSheet === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setMobileSheet((cur) => (cur === tab.id && tab.id !== "map" ? "map" : tab.id))}
+              className={`relative flex h-full flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
+                active
+                  ? "text-[var(--accent)]"
+                  : "text-[var(--text-muted)]"
+              }`}
+            >
+              <span className="relative flex items-center justify-center">
+                <Icon className="h-4 w-4" strokeWidth={active ? 2.1 : 1.75} />
+                {tab.dot && (
+                  <span className="absolute -right-1.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+                )}
+                {tab.badge !== undefined && (
+                  <span className="absolute -right-5 -top-1 rounded-sm bg-[var(--bg-muted)] px-1 text-[8px] font-semibold tabular-nums text-[var(--accent)]">
+                    {tab.badge > 999 ? "1k+" : tab.badge}
+                  </span>
+                )}
+              </span>
+              <span>{tab.label}</span>
+              {active && (
+                <span className="absolute top-0 left-3 right-3 h-[2px] bg-[var(--accent)]" />
+              )}
+            </button>
+          );
+        })}
+      </nav>
 
       <MethodologyModal
         open={methodologyOpen}

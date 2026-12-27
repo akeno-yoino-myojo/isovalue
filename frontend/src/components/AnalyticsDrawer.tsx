@@ -41,6 +41,7 @@ interface AnalyticsDrawerProps {
   timelineYear?: number;
   selectedTrajectory?: Array<{ year: number; t_eff: number; price_man: number }>;
   isDark: boolean;
+  mobileEmbedded?: boolean;
 }
 
 export default function AnalyticsDrawer({
@@ -58,6 +59,7 @@ export default function AnalyticsDrawer({
   timelineYear = 2026,
   selectedTrajectory = [],
   isDark,
+  mobileEmbedded = false,
 }: AnalyticsDrawerProps) {
   const [logScale, setLogScale] = React.useState(true);
   const [buyerChartTab, setBuyerChartTab] = React.useState<"scatter" | "land_price">("scatter");
@@ -202,8 +204,17 @@ export default function AnalyticsDrawer({
   const selColor = isDark ? "#FBBF24" : "#B45309";
   const selStroke = isDark ? "#0B1120" : "#0F172A";
 
+  const isOpen = mobileEmbedded || open;
+
   return (
-    <div className="shrink-0 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+    <div
+      className={
+        mobileEmbedded
+          ? "flex min-h-0 flex-1 flex-col bg-[var(--bg-surface)] overflow-y-auto custom-scroll"
+          : "hidden lg:block shrink-0 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+      }
+    >
+      {!mobileEmbedded && (
       <button
         type="button"
         onClick={onToggle}
@@ -238,9 +249,16 @@ export default function AnalyticsDrawer({
           )}
         </div>
       </button>
+      )}
 
-      {open && (
-        <div className="flex h-[228px] flex-col border-t border-[var(--border-hairline)] px-4 py-2">
+      {isOpen && (
+        <div
+          className={
+            mobileEmbedded
+              ? "flex flex-1 flex-col px-3 py-2.5 gap-2"
+              : "flex h-[228px] flex-col border-t border-[var(--border-hairline)] px-4 py-2"
+          }
+        >
           {mode === "buyer" ? (
             <>
               <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
@@ -322,7 +340,7 @@ export default function AnalyticsDrawer({
                 )}
               </div>
               {buyerChartTab === "scatter" ? (
-              <div className="min-h-0 flex-1">
+              <div className={mobileEmbedded ? "h-[260px] w-full" : "min-h-0 flex-1"}>
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart margin={{ top: 6, right: 16, left: 4, bottom: 6 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
@@ -432,9 +450,9 @@ export default function AnalyticsDrawer({
                 </ResponsiveContainer>
               </div>
               ) : (
-              <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2">
+              <div className={`grid gap-4 md:grid-cols-2 ${mobileEmbedded ? "grid-cols-1" : "min-h-0 flex-1 grid-cols-1"}`}>
                 {/* Left: Land price bracket histogram */}
-                <div className="flex min-h-0 flex-col">
+                <div className={`flex flex-col ${mobileEmbedded ? "h-[210px]" : "min-h-0"}`}>
                   <div className="mb-1 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
                     <span className="font-semibold">地価帯ヒストグラム（万円/㎡）</span>
                     {selectedH3 && (
@@ -479,7 +497,7 @@ export default function AnalyticsDrawer({
                 </div>
 
                 {/* Right: 2016-2026 Land price trend */}
-                <div className="flex min-h-0 flex-col">
+                <div className={`flex flex-col ${mobileEmbedded ? "h-[210px]" : "min-h-0"}`}>
                   <div className="mb-1 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
                     <span className="font-semibold">地価推移トレンド（2016–2026・万円/㎡）</span>
                     <div className="flex items-center gap-2 text-[9px] text-[var(--text-muted)]">
@@ -559,7 +577,7 @@ export default function AnalyticsDrawer({
               )}
             </>
           ) : (
-            <div className="min-h-0 flex-1">
+            <div className={mobileEmbedded ? "h-[240px] w-full" : "min-h-0 flex-1"}>
               {histogramData.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-xs text-[var(--text-muted)]">
                   影響を受けるエリアがありません。

@@ -118,7 +118,7 @@ export default function BuyerSidebar({
       : "条件内で最も安い TOP10";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="custom-scroll flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
       {/* Simultaneous Min/Max Constraints */}
       <div className="shrink-0 space-y-2 border-b border-[var(--border-hairline)] p-3">
         <div className="flex items-center justify-between">
@@ -410,7 +410,7 @@ export default function BuyerSidebar({
       </div>
 
       {/* TOP10 Ranking List */}
-      <div className="custom-scroll flex-1 overflow-y-auto divide-y divide-[var(--border-hairline)]">
+      <div className="custom-scroll divide-y divide-[var(--border-hairline)] lg:flex-1 lg:overflow-y-auto">
         {top10.length === 0 ? (
           <div className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
             条件に一致するエリアがありません。地価または時間のレンジを広げてください。

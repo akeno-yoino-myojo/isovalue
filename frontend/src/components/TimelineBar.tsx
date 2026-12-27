@@ -41,7 +41,7 @@ export default function TimelineBar({
   const activeEvent = React.useMemo(() => events.find((e) => e.year === year) ?? null, [events, year]);
 
   return (
-    <div className="shrink-0 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2">
+    <div className="shrink-0 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 sm:px-4 sm:py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <button
@@ -153,7 +153,7 @@ export default function TimelineBar({
                 }`}
               />
               <span
-                className={`mt-0.5 whitespace-nowrap text-[9px] tabular-nums ${
+                className={`hidden sm:inline mt-0.5 whitespace-nowrap text-[9px] tabular-nums ${
                   isExact
                     ? "font-bold text-[var(--warn-text)]"
                     : "text-[var(--text-muted)]"
