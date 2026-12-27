@@ -1,0 +1,236 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-noto-sans-jp), var(--font-inter), system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-muted: #f1f5f9;
+  --bg-selected: #eff4f9;
+  --bg-map-shell: #e2e8f0;
+  --border-hairline: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-faint: #94a3b8;
+  --accent: #1e3a5f;
+  --accent-hover: #162c49;
+  --accent-fg: #ffffff;
+  --pos-text: #0f766e;
+  --pos-bg: #f0fdfa;
+  --pos-border: rgba(13, 148, 136, 0.32);
+  --neg-text: #9f1239;
+  --neg-bg: #fff1f2;
+  --neg-border: rgba(159, 18, 57, 0.28);
+  --warn-text: #92400e;
+  --warn-bg: #fffbeb;
+  --warn-border: rgba(180, 83, 9, 0.42);
+  --slider-track: #cbd5e1;
+  --slider-track-disabled: #e2e8f0;
+  --slider-thumb-border: #ffffff;
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+  --legend-bg: rgba(255, 255, 255, 0.95);
+  --modal-backdrop: rgba(15, 23, 42, 0.42);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg-canvas: #0b1120;
+  --bg-surface: #111827;
+  --bg-subtle: #0f172a;
+  --bg-muted: #1e293b;
+  --bg-selected: #172336;
+  --bg-map-shell: #0b1120;
+  --border-hairline: #1e293b;
+  --border-strong: #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-fg: #0b1120;
+  --pos-text: #5eead4;
+  --pos-bg: rgba(20, 184, 166, 0.14);
+  --pos-border: rgba(94, 234, 212, 0.32);
+  --neg-text: #fda4af;
+  --neg-bg: rgba(244, 63, 94, 0.14);
+  --neg-border: rgba(253, 164, 175, 0.3);
+  --warn-text: #fcd34d;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-border: rgba(252, 211, 77, 0.36);
+  --slider-track: #334155;
+  --slider-track-disabled: #1e293b;
+  --slider-thumb-border: #0b1120;
+  --scrollbar-thumb: #334155;
+  --scrollbar-thumb-hover: #475569;
+  --legend-bg: rgba(17, 24, 39, 0.94);
+  --modal-backdrop: rgba(2, 6, 23, 0.68);
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 2px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Flat, sharp professional range slider */
+input[type="range"].app-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--slider-track);
+  outline: none;
+}
+
+input[type="range"].app-slider:disabled {
+  background: var(--slider-track-disabled);
+}
+
+input[type="range"].app-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--accent);
+  border: 1.5px solid var(--slider-thumb-border);
+  cursor: pointer;
+}
+
+input[type="range"].app-slider::-webkit-slider-thumb:hover {
+  background: var(--accent-hover);
+}
+
+input[type="range"].app-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--accent);
+  border: 1.5px solid var(--slider-thumb-border);
+  cursor: pointer;
+}
+
+input[type="range"].app-slider.slider-emerald::-webkit-slider-thumb {
+  background: #0d9488;
+}
+
+.dark input[type="range"].app-slider.slider-emerald::-webkit-slider-thumb {
+  background: #2dd4bf;
+}
+
+input[type="range"].app-slider.slider-amber::-webkit-slider-thumb {
+  background: #b45309;
+}
+
+.dark input[type="range"].app-slider.slider-amber::-webkit-slider-thumb {
+  background: #fbbf24;
+}
+
+/* Twin-thumb dual range slider */
+input[type="range"].dual-range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  outline: none;
+}
+
+input[type="range"].dual-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--accent);
+  border: 1.5px solid var(--slider-thumb-border);
+  cursor: pointer;
+}
+
+input[type="range"].dual-range-input::-webkit-slider-thumb:hover {
+  background: var(--accent-hover);
+}
+
+input[type="range"].dual-range-input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--accent);
+  border: 1.5px solid var(--slider-thumb-border);
+  cursor: pointer;
+}
+
+/* MapLibre crisp theme-aware control overrides */
+.maplibregl-ctrl-group {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--border-hairline) !important;
+}
+
+.dark .maplibregl-ctrl-group button {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+.maplibregl-ctrl-attrib {
+  background: var(--legend-bg) !important;
+  color: var(--text-muted) !important;
+  font-size: 10px !important;
+  border-top: 1px solid var(--border-hairline);
+  border-left: 1px solid var(--border-hairline);
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--text-secondary) !important;
+}

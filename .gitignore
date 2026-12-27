@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+pipeline/.venv/
+.venv/
+
+# Next.js
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Raw external data (ODPT GTFS / MLIT L01 / N02 / REINFOLIB downloads)
+pipeline/raw_data/
+pipeline/raw/land_price/
+pipeline/raw/n02/
+pipeline/raw/gtfs/
+pipeline/raw/transactions/*.csv
+pipeline/raw/transactions/*.zip
+pipeline/raw/transactions/extracted/
+!pipeline/raw/transactions/.gitkeep
+
+# OS / Editor
+.DS_Store
+*.log
+.env*.local
