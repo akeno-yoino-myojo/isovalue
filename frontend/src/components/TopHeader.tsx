@@ -1,11 +1,13 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import {
   BookOpen,
   Briefcase,
   Check,
   Clock,
+  HelpCircle,
   History,
   Home,
   Layers,
@@ -201,13 +203,24 @@ export default function TopHeader({
           <span className="hidden sm:inline">{timelineActive ? `${timelineYear}年` : "推移"}</span>
         </button>
 
-        {/* Methodology modal */}
+        {/* Full How-to-Use page link (md+ so mobile Row 1 stays at 4 utility icons) */}
+        <Link
+          href="/help"
+          aria-label="使い方・ヘルプ"
+          title="使い方・FAQページを開く"
+          className="hidden md:flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
+        >
+          <HelpCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <span className="hidden xl:inline">使い方</span>
+        </Link>
+
+        {/* Quick Help & Methodology modal */}
         <button
           type="button"
           onClick={onOpenMethodology}
-          aria-label="仕様・データ出典"
+          aria-label="ヘルプ・仕様"
           className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 lg:px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)]"
-          title="数理モデル・データ出典"
+          title="クイックヘルプ・数理モデル・データ出典"
         >
           <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span className="hidden xl:inline">仕様</span>
