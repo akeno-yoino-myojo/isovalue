@@ -7,6 +7,7 @@ import {
   Download,
   Landmark,
   Route,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   TrainFront,
@@ -35,6 +36,8 @@ interface BuyerSidebarProps {
   onSortModeChange: (m: BuyerSortMode) => void;
   landUseFilter: LandUseCategory;
   onLandUseFilterChange: (lu: LandUseCategory) => void;
+  excludeFloodRisk?: boolean;
+  onToggleExcludeFloodRisk?: () => void;
   marketStats: Record<string, StationMarketStat>;
   onExportCsv: () => void;
   penaltyEnabled: boolean;
@@ -63,6 +66,8 @@ export default function BuyerSidebar({
   onSortModeChange,
   landUseFilter,
   onLandUseFilterChange,
+  excludeFloodRisk = false,
+  onToggleExcludeFloodRisk,
   marketStats,
   onExportCsv,
   penaltyEnabled,
@@ -291,6 +296,27 @@ export default function BuyerSidebar({
             );
           })}
         </div>
+
+        {/* Optional Flood Risk Exclusion Filter */}
+        {onToggleExcludeFloodRisk && (
+          <button
+            type="button"
+            onClick={onToggleExcludeFloodRisk}
+            className={`flex w-full items-center justify-between rounded border px-2.5 py-1.5 text-[10px] font-medium transition-colors ${
+              excludeFloodRisk
+                ? "border-[var(--pos-border)] bg-[var(--pos-bg)] text-[var(--pos-text)]"
+                : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
+            }`}
+          >
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+              洪水浸水想定なしのみ（L2基準）
+            </span>
+            <span className="text-[9px] font-semibold">
+              {excludeFloodRisk ? "ON" : "OFF"}
+            </span>
+          </button>
+        )}
 
         {/* 3-way sort & map highlight selector */}
         <div className="grid grid-cols-3 rounded border border-[var(--border-strong)] bg-[var(--bg-subtle)] p-0.5">

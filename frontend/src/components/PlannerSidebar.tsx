@@ -14,22 +14,34 @@ import {
   BookmarkPlus,
   Bus,
   Check,
+  ChevronDown,
   Download,
   Gauge,
+  Info,
   RotateCcw,
   Route,
   TrainFront,
   Trash2,
   Undo2,
+  Users,
   X,
   Zap,
 } from "lucide-react";
+import {
+  DEVELOPABLE_LAND_RATIO,
+  PROPERTY_TAX_RATE,
+  RAIL_MODAL_SHARE,
+  TAX_ASSESSMENT_RATIO,
+  VALUE_OF_TIME_JPY_PER_MIN,
+  WORKDAYS_PER_YEAR,
+} from "@/lib/calc";
 import { formatOkuYen } from "@/lib/colors";
 import { formatHourHHMM, getEffectiveFreqForHour } from "@/lib/timeProfile";
 import LineSearchCombobox from "./LineSearchCombobox";
 import type {
   BusRouteConfig,
   BusStopPoint,
+  PlannerMetric,
   PlannerScenarioSnapshot,
   RegressionParams,
   SimulationSummary,
@@ -53,6 +65,8 @@ interface PlannerSidebarProps {
   onResetSimulation: () => void;
   regression: RegressionParams;
   simulation: SimulationSummary | null;
+  plannerMetric?: PlannerMetric;
+  onPlannerMetricChange?: (m: PlannerMetric) => void;
   scenarioA: PlannerScenarioSnapshot | null;
   scenarioB: PlannerScenarioSnapshot | null;
   onSaveScenario: (slot: "A" | "B") => void;
@@ -103,6 +117,8 @@ export default function PlannerSidebar({
   onResetSimulation,
   regression,
   simulation,
+  plannerMetric = "price_lift_pct",
+  onPlannerMetricChange,
   scenarioA,
   scenarioB,
   onSaveScenario,
@@ -139,6 +155,7 @@ export default function PlannerSidebar({
   }, [simulation]);
 
   const [stationFilter, setStationFilter] = React.useState("");
+  const [methodologyOpen, setMethodologyOpen] = React.useState(false);
   const oldSpeed = Math.round(activeLine?.speed_kmh ?? 38);
   const headwayMin = Number((60 / Math.max(1, newFreq)).toFixed(1));
   const waitMin = Number((30 / Math.max(1, newFreq)).toFixed(1));
@@ -701,55 +718,31 @@ export default function PlannerSidebar({
         </section>
       )}
 
-      {/* Shared KPI Summary */}
+      {/* Shared Transparent Economic KPI Summary */}
       {simulation && (
         <section className="p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between text-[10px]">
+            <span className="font-semibold text-[var(--text-secondary)]">
+              経済効果サマリー（クリックで地図切替）
+            </span>
+            <span className="tabular-nums text-[var(--text-faint)]">
+              影響 {simulation.affectedCellCount}件 / 平均{simulation.avgDeltaTeff > 0 ? "+" : ""}{simulation.avgDeltaTeff.toFixed(1)}分
+            </span>
+          </div>
+
           <div className="grid grid-cols-2 gap-1.5 tabular-nums">
-            <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2">
-              <div className="text-[10px] text-[var(--text-muted)]">影響エリア</div>
-              <div className="mt-0.5 text-base font-bold text-[var(--text-primary)]">
-                {simulation.affectedCellCount}
-                <span className="ml-0.5 text-[10px] font-normal text-[var(--text-muted)]">件</span>
-              </div>
-              <div className="text-[9px] text-[var(--text-muted)]">
-                鉄道{simulation.railAffectedCellCount} / バス{simulation.busAffectedCellCount}
-              </div>
-            </div>
-            <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2">
-              <div className="text-[10px] text-[var(--text-muted)]">平均時間変化</div>
-              <div
-                className={`mt-0.5 text-base font-bold ${
-                  simulation.avgDeltaTeff <= 0 ? "text-[var(--pos-text)]" : "text-[var(--neg-text)]"
-                }`}
-              >
-                {simulation.avgDeltaTeff > 0 ? "+" : ""}
-                {simulation.avgDeltaTeff.toFixed(1)}
-                <span className="ml-0.5 text-[10px] font-normal text-[var(--text-muted)]">分</span>
-              </div>
-              <div className="text-[9px] text-[var(--text-muted)]">
-                β={regression.beta.toFixed(4)}
-              </div>
-            </div>
-            <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2">
-              <div className="text-[10px] text-[var(--text-muted)]">平均地価変化</div>
-              <div
-                className={`mt-0.5 text-base font-bold ${
-                  simulation.avgPriceLiftPct >= 0 ? "text-[var(--pos-text)]" : "text-[var(--neg-text)]"
-                }`}
-              >
-                {simulation.avgPriceLiftPct >= 0 ? "+" : ""}
-                {simulation.avgPriceLiftPct.toFixed(2)}
-                <span className="ml-0.5 text-[10px] font-normal text-[var(--text-muted)]">%</span>
-              </div>
-            </div>
-            <div
-              className={`rounded border p-2 ${
-                isPositive
-                  ? "border-[var(--pos-border)] bg-[var(--pos-bg)]"
-                  : "border-[var(--neg-border)] bg-[var(--neg-bg)]"
+            <button
+              type="button"
+              onClick={() => onPlannerMetricChange?.("area_value_impact")}
+              className={`rounded border p-2 text-left transition-colors ${
+                plannerMetric === "area_value_impact"
+                  ? "border-[var(--accent)] bg-[var(--bg-selected)]"
+                  : isPositive
+                  ? "border-[var(--pos-border)] bg-[var(--pos-bg)] hover:border-[var(--accent)]"
+                  : "border-[var(--neg-border)] bg-[var(--neg-bg)] hover:border-[var(--accent)]"
               }`}
             >
-              <div className="text-[10px] text-[var(--text-secondary)]">沿線インパクト</div>
+              <div className="text-[9px] text-[var(--text-secondary)]">沿線資産価値インパクト</div>
               <div
                 className={`mt-0.5 text-sm font-bold leading-tight ${
                   isPositive ? "text-[var(--pos-text)]" : "text-[var(--neg-text)]"
@@ -757,7 +750,117 @@ export default function PlannerSidebar({
               >
                 {formatOkuYen(simulation.totalValueImpactOkuJpy)}
               </div>
+              <div className="mt-0.5 text-[9px] text-[var(--text-muted)]">
+                地価上昇ストック総額
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onPlannerMetricChange?.("time_benefit")}
+              className={`rounded border p-2 text-left transition-colors ${
+                plannerMetric === "time_benefit"
+                  ? "border-[var(--accent)] bg-[var(--bg-selected)]"
+                  : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)]"
+              }`}
+            >
+              <div className="text-[9px] text-[var(--text-muted)]">年間時間短縮便益</div>
+              <div
+                className={`mt-0.5 text-sm font-bold leading-tight ${
+                  simulation.annualTimeBenefitOkuJpy >= 0
+                    ? "text-[var(--pos-text)]"
+                    : "text-[var(--neg-text)]"
+                }`}
+              >
+                {simulation.annualTimeBenefitOkuJpy >= 0 ? "+" : ""}
+                {simulation.annualTimeBenefitOkuJpy.toFixed(1)}
+                <span className="ml-0.5 text-[9px] font-normal text-[var(--text-muted)]">億/年</span>
+              </div>
+              <div className="mt-0.5 text-[9px] text-[var(--text-muted)]">
+                国交省B/C 時間価値基準
+              </div>
+            </button>
+
+            <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2">
+              <div className="text-[9px] text-[var(--text-muted)]">固定資産税増収推計</div>
+              <div
+                className={`mt-0.5 text-sm font-bold leading-tight ${
+                  simulation.annualTaxRevenueOkuJpy >= 0
+                    ? "text-[var(--accent)]"
+                    : "text-[var(--neg-text)]"
+                }`}
+              >
+                {simulation.annualTaxRevenueOkuJpy >= 0 ? "+" : ""}
+                {simulation.annualTaxRevenueOkuJpy.toFixed(1)}
+                <span className="ml-0.5 text-[9px] font-normal text-[var(--text-muted)]">億/年</span>
+              </div>
+              <div className="mt-0.5 text-[9px] text-[var(--text-muted)]">
+                課税標準70%×税率1.4%
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => onPlannerMetricChange?.("beneficiary_pop")}
+              className={`rounded border p-2 text-left transition-colors ${
+                plannerMetric === "beneficiary_pop"
+                  ? "border-[var(--accent)] bg-[var(--bg-selected)]"
+                  : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)]"
+              }`}
+            >
+              <div className="flex items-center gap-1 text-[9px] text-[var(--text-muted)]">
+                <Users className="h-2.5 w-2.5" strokeWidth={1.75} />
+                受益人口（短縮域）
+              </div>
+              <div className="mt-0.5 text-sm font-bold leading-tight text-[var(--text-primary)]">
+                {(simulation.beneficiaryPop / 10_000).toFixed(1)}
+                <span className="ml-0.5 text-[9px] font-normal text-[var(--text-muted)]">万人</span>
+              </div>
+              <div className="mt-0.5 text-[9px] text-[var(--text-muted)]">
+                鉄道{simulation.railAffectedCellCount} / バス{simulation.busAffectedCellCount}セル
+              </div>
+            </button>
+          </div>
+
+          {/* Transparent Economic Formula Accordion */}
+          <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+            <button
+              type="button"
+              onClick={() => setMethodologyOpen((v) => !v)}
+              aria-expanded={methodologyOpen}
+              className="flex w-full items-center justify-between px-2.5 py-1.5 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <span className="flex items-center gap-1">
+                <Info className="h-3 w-3 text-[var(--accent)]" strokeWidth={1.75} />
+                経済効果の算出根拠・前提条件
+              </span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-[var(--text-muted)] transition-transform ${
+                  methodologyOpen ? "rotate-180" : ""
+                }`}
+                strokeWidth={1.75}
+              />
+            </button>
+            {methodologyOpen && (
+              <div className="space-y-1.5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2 text-[10px] leading-relaxed text-[var(--text-secondary)] tabular-nums">
+                <div>
+                  <span className="font-semibold text-[var(--text-primary)]">① 資産価値インパクト:</span>{" "}
+                  H3面積 × 宅地利用係数{Math.round(DEVELOPABLE_LAND_RATIO * 100)}% × 理論地価変化額（回帰係数 β={regression.beta.toFixed(4)}）
+                </div>
+                <div>
+                  <span className="font-semibold text-[var(--text-primary)]">② 年間時間短縮便益:</span>{" "}
+                  生産年齢人口 × 鉄道分担率{Math.round(RAIL_MODAL_SHARE * 100)}% × 往復2回 × {WORKDAYS_PER_YEAR}日 × 短縮分 × {VALUE_OF_TIME_JPY_PER_MIN}円/分（2,400円/時換算）
+                </div>
+                <div>
+                  <span className="font-semibold text-[var(--text-primary)]">③ 固定資産税増収推計:</span>{" "}
+                  資産価値インパクト × 課税標準{Math.round(TAX_ASSESSMENT_RATIO * 100)}% × 標準税率{(PROPERTY_TAX_RATE * 100).toFixed(1)}%
+                </div>
+                <div>
+                  <span className="font-semibold text-[var(--text-primary)]">④ 受益人口:</span>{" "}
+                  実質到達時間が短縮（ΔT_eff &lt; -0.05分）する全セルの2025年推計人口合計（国土数値情報 500mメッシュ H30推計）
+                </div>
+              </div>
+            )}
           </div>
 
           {/* A/B Scenario Comparison (Proposal #3) */}
@@ -875,6 +978,44 @@ export default function PlannerSidebar({
                         <td className="px-1.5 py-1 text-right font-semibold text-[var(--accent)]">
                           {scenarioB.totalAreaImpactOku - scenarioA.totalAreaImpactOku >= 0 ? "+" : ""}
                           {(scenarioB.totalAreaImpactOku - scenarioA.totalAreaImpactOku).toFixed(0)}億
+                        </td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="px-1.5 py-1 text-[var(--text-muted)]">年間便益</td>
+                      <td className="px-1.5 py-1 text-right">
+                        {scenarioA?.annualTimeBenefitOkuJpy !== undefined
+                          ? `${scenarioA.annualTimeBenefitOkuJpy.toFixed(1)}億`
+                          : "—"}
+                      </td>
+                      <td className="px-1.5 py-1 text-right">
+                        {scenarioB?.annualTimeBenefitOkuJpy !== undefined
+                          ? `${scenarioB.annualTimeBenefitOkuJpy.toFixed(1)}億`
+                          : "—"}
+                      </td>
+                      {scenarioA && scenarioB && (
+                        <td className="px-1.5 py-1 text-right font-semibold">
+                          {((scenarioB.annualTimeBenefitOkuJpy ?? 0) - (scenarioA.annualTimeBenefitOkuJpy ?? 0)) >= 0 ? "+" : ""}
+                          {((scenarioB.annualTimeBenefitOkuJpy ?? 0) - (scenarioA.annualTimeBenefitOkuJpy ?? 0)).toFixed(1)}億
+                        </td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="px-1.5 py-1 text-[var(--text-muted)]">受益人口</td>
+                      <td className="px-1.5 py-1 text-right">
+                        {scenarioA?.beneficiaryPop !== undefined
+                          ? `${(scenarioA.beneficiaryPop / 10_000).toFixed(1)}万`
+                          : "—"}
+                      </td>
+                      <td className="px-1.5 py-1 text-right">
+                        {scenarioB?.beneficiaryPop !== undefined
+                          ? `${(scenarioB.beneficiaryPop / 10_000).toFixed(1)}万`
+                          : "—"}
+                      </td>
+                      {scenarioA && scenarioB && (
+                        <td className="px-1.5 py-1 text-right font-semibold">
+                          {(((scenarioB.beneficiaryPop ?? 0) - (scenarioA.beneficiaryPop ?? 0)) / 10_000) >= 0 ? "+" : ""}
+                          {(((scenarioB.beneficiaryPop ?? 0) - (scenarioA.beneficiaryPop ?? 0)) / 10_000).toFixed(1)}万
                         </td>
                       )}
                     </tr>

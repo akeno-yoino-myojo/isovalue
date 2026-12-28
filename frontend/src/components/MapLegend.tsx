@@ -5,6 +5,8 @@ import type {
   AppMode,
   BuyerMetric,
   BuyerSortMode,
+  HazardOverlayState,
+  PlannerMetric,
   TimelineViewMode,
 } from "@/lib/dataProvider/types";
 import type { H3LodRes } from "@/lib/h3Lod";
@@ -12,10 +14,12 @@ import type { H3LodRes } from "@/lib/h3Lod";
 interface MapLegendProps {
   mode: AppMode;
   metric: BuyerMetric;
+  plannerMetric: PlannerMetric;
   buyerSortMode: BuyerSortMode;
   useConstraintScale: boolean;
   showIsochrones: boolean;
   isochroneFocus: boolean;
+  hazardOverlay: HazardOverlayState;
   lodRes: H3LodRes;
   timelineActive: boolean;
   timelineViewMode: TimelineViewMode;
@@ -29,13 +33,23 @@ const LOD_LABELS: Record<H3LodRes, string> = {
   9: "Res 9 詳細",
 };
 
+const FLOOD_SWATCHES = [
+  { label: "<0.5m", color: "#F7F578" },
+  { label: "0.5–3m", color: "#FDC46E" },
+  { label: "3–5m", color: "#F88A76" },
+  { label: "5–10m", color: "#E14C5A" },
+  { label: "10m+", color: "#BE3882" },
+];
+
 export default function MapLegend({
   mode,
   metric,
+  plannerMetric,
   buyerSortMode,
   useConstraintScale,
   showIsochrones,
   isochroneFocus,
+  hazardOverlay,
   lodRes,
   timelineActive,
   timelineViewMode,
@@ -48,6 +62,7 @@ export default function MapLegend({
     ? "linear-gradient(90deg, #E15370 0%, #D98B36 25%, #64748B 50%, #2DBEAF 75%, #38BDF8 100%)"
     : "linear-gradient(90deg, #9F1239 0%, #D97706 25%, #CBD5E1 50%, #0D9488 75%, #0F4C5C 100%)";
   let labels = ["-45%", "0%", "+45%"];
+  let showFloodSwatches = false;
 
   if (timelineActive && timelineViewMode === "price_delta_pct") {
     title = `地価変化率（${timelineBaseYear}年比）`;
@@ -62,11 +77,52 @@ export default function MapLegend({
       : "linear-gradient(90deg, #9F1239 0%, #CBD5E1 14%, #0D9488 55%, #1E3A5F 100%)";
     labels = ["+2分", "0分", "-12分"];
   } else if (mode === "planner") {
-    title = "理論地価変化率（試算）";
-    gradient = isDark
-      ? "linear-gradient(90deg, #F47284 0%, #64748B 50%, #2DD4BF 76%, #FCD34D 100%)"
-      : "linear-gradient(90deg, #9F1239 0%, #D97706 25%, #CBD5E1 50%, #3882A0 70%, #0F4C5C 100%)";
-    labels = ["-25%", "0%", "+25%"];
+    if (plannerMetric === "area_value_impact") {
+      title = "資産価値インパクト（セル別）";
+      gradient = isDark
+        ? "linear-gradient(90deg, #F47284 0%, #64748B 50%, #2DD4BF 76%, #FCD34D 100%)"
+        : "linear-gradient(90deg, #9F1239 0%, #CBD5E1 50%, #0D9488 78%, #0F4C5C 100%)";
+      labels = ["-80億", "0億", "+80億+"];
+    } else if (plannerMetric === "time_benefit") {
+      title = "年間時間短縮便益（セル別）";
+      gradient = isDark
+        ? "linear-gradient(90deg, #F47284 0%, #64748B 50%, #2DD4BF 76%, #FCD34D 100%)"
+        : "linear-gradient(90deg, #9F1239 0%, #CBD5E1 50%, #0D9488 78%, #1E3A5F 100%)";
+      labels = ["減少", "0", "+1.2億円/年+"];
+    } else if (plannerMetric === "beneficiary_pop") {
+      title = "受益人口密度（短縮エリア）";
+      gradient = isDark
+        ? "linear-gradient(90deg, #1E293B 0%, #0E7490 28%, #2DD4BF 58%, #FBBF24 82%, #F43F5E 100%)"
+        : "linear-gradient(90deg, #E2E8F0 0%, #7DBED2 28%, #0D9488 58%, #D97706 82%, #9F1239 100%)";
+      labels = ["0", "1.2万", "2.5万+人/km²"];
+    } else if (plannerMetric === "delta_teff") {
+      title = "実質到達時間の変化（試算）";
+      gradient = isDark
+        ? "linear-gradient(90deg, #F47284 0%, #64748B 14%, #2DD4BF 55%, #38BDF8 100%)"
+        : "linear-gradient(90deg, #9F1239 0%, #CBD5E1 14%, #0D9488 55%, #1E3A5F 100%)";
+      labels = ["+2分", "0分", "-12分"];
+    } else if (plannerMetric === "pop_density") {
+      title = "人口密度（2025年推計）";
+      gradient = isDark
+        ? "linear-gradient(90deg, #1E293B 0%, #0E7490 28%, #2DD4BF 58%, #FBBF24 82%, #F43F5E 100%)"
+        : "linear-gradient(90deg, #E2E8F0 0%, #7DBED2 28%, #0D9488 58%, #D97706 82%, #9F1239 100%)";
+      labels = ["0", "1.2万", "2.5万+人/km²"];
+    } else if (plannerMetric === "flood_risk") {
+      title = "洪水浸水想定（L2ランク）";
+      showFloodSwatches = true;
+    } else if (plannerMetric === "elevation") {
+      title = "標高（国土地理院 DEM）";
+      gradient = isDark
+        ? "linear-gradient(90deg, #1E406C 0%, #0E7490 25%, #2DBEAF 55%, #D9A84C 82%, #B47844 100%)"
+        : "linear-gradient(90deg, #93C5DA 0%, #64A5BE 25%, #78AF8C 55%, #D9A55C 82%, #925E34 100%)";
+      labels = ["0m", "28m", "55m+"];
+    } else {
+      title = "理論地価変化率（試算）";
+      gradient = isDark
+        ? "linear-gradient(90deg, #F47284 0%, #64748B 50%, #2DD4BF 76%, #FCD34D 100%)"
+        : "linear-gradient(90deg, #9F1239 0%, #D97706 25%, #CBD5E1 50%, #3882A0 70%, #0F4C5C 100%)";
+      labels = ["-25%", "0%", "+25%"];
+    }
   } else if (useConstraintScale && buyerSortMode === "fastest") {
     title = "条件内の到達時間（近いほど鮮やか）";
     gradient = isDark
@@ -91,6 +147,33 @@ export default function MapLegend({
       ? "linear-gradient(90deg, #33506C 0%, #3896B6 32%, #7DC4E0 62%, #EAA84C 82%, #EB6076 100%)"
       : "linear-gradient(90deg, #DBEAF0 0%, #7DAFC2 28%, #1E3A5F 56%, #B45309 80%, #881337 100%)";
     labels = ["10万", "60万", "320万+円/㎡"];
+  } else if (metric === "pop_density") {
+    title = "人口密度（2025年推計）";
+    gradient = isDark
+      ? "linear-gradient(90deg, #1E293B 0%, #0E7490 28%, #2DD4BF 58%, #FBBF24 82%, #F43F5E 100%)"
+      : "linear-gradient(90deg, #E2E8F0 0%, #7DBED2 28%, #0D9488 58%, #D97706 82%, #9F1239 100%)";
+    labels = ["0", "1.2万", "2.5万+人/km²"];
+  } else if (metric === "pop_change_2040") {
+    title = "将来人口増減率（2025→2040）";
+    gradient = isDark
+      ? "linear-gradient(90deg, #E15370 0%, #D98B36 45%, #64748B 62.5%, #2DD4BF 82%, #38BDF8 100%)"
+      : "linear-gradient(90deg, #9F1239 0%, #D97706 40%, #CBD5E1 62.5%, #0D9488 82%, #1E3A5F 100%)";
+    labels = ["-25%", "0%", "+15%+"];
+  } else if (metric === "elderly_pct") {
+    title = "高齢化率（65歳以上・2025）";
+    gradient = isDark
+      ? "linear-gradient(90deg, #2DD4BF 0%, #38BDF8 40%, #FBBF24 72%, #F43F5E 100%)"
+      : "linear-gradient(90deg, #0F766E 0%, #7DAFC2 40%, #D97706 72%, #9F1239 100%)";
+    labels = ["12%", "26%", "40%+"];
+  } else if (metric === "elevation") {
+    title = "標高（国土地理院 DEM）";
+    gradient = isDark
+      ? "linear-gradient(90deg, #1E406C 0%, #0E7490 25%, #2DBEAF 55%, #D9A84C 82%, #B47844 100%)"
+      : "linear-gradient(90deg, #93C5DA 0%, #64A5BE 25%, #78AF8C 55%, #D9A55C 82%, #925E34 100%)";
+    labels = ["0m", "28m", "55m+"];
+  } else if (metric === "flood_risk") {
+    title = "洪水浸水想定（L2ランク）";
+    showFloodSwatches = true;
   }
 
   const isoSwatches = isDark
@@ -118,7 +201,11 @@ export default function MapLegend({
       >
         <span
           className="inline-block h-2 w-4 rounded-[1px] border border-[var(--border-strong)]"
-          style={{ background: gradient }}
+          style={{
+            background: showFloodSwatches
+              ? "linear-gradient(90deg, #F7F578, #FDC46E, #E14C5A, #BE3882)"
+              : gradient,
+          }}
         />
         <span>凡例</span>
         <span className="text-[9px] tabular-nums text-[var(--accent)]">Res {lodRes}</span>
@@ -128,48 +215,84 @@ export default function MapLegend({
       <div
         className={`${
           mobileOpen ? "block bottom-11 left-2.5" : "hidden"
-        } sm:block absolute sm:bottom-3 sm:left-3 z-20 w-[236px] sm:w-[248px] rounded border border-[var(--border-strong)] px-3 py-2`}
+        } sm:block absolute sm:bottom-3 sm:left-3 z-20 w-[236px] sm:w-[254px] rounded border border-[var(--border-strong)] px-3 py-2`}
         style={{ backgroundColor: "var(--legend-bg)" }}
       >
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="truncate text-[10px] font-semibold tracking-tight text-[var(--text-secondary)]">
-          {title}
-        </span>
-        <span className="shrink-0 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-1 py-0 text-[9px] font-semibold tabular-nums text-[var(--accent)]">
-          {LOD_LABELS[lodRes]}
-        </span>
-      </div>
-      <div
-        className={`h-2 w-full rounded-xs border border-[var(--border-strong)] ${isochroneFocus ? "opacity-35" : ""}`}
-        style={{ background: gradient }}
-      />
-      <div className="mt-1 flex justify-between text-[10px] font-medium text-[var(--text-muted)] tabular-nums">
-        {labels.map((l) => (
-          <span key={l}>{l}</span>
-        ))}
-      </div>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="truncate text-[10px] font-semibold tracking-tight text-[var(--text-secondary)]">
+            {title}
+          </span>
+          <span className="shrink-0 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-1 py-0 text-[9px] font-semibold tabular-nums text-[var(--accent)]">
+            {LOD_LABELS[lodRes]}
+          </span>
+        </div>
 
-      {mode === "buyer" && showIsochrones && (
-        <div className="mt-2 border-t border-[var(--border-hairline)] pt-1.5">
-          <div className="mb-1 flex items-center justify-between text-[10px] text-[var(--text-muted)]">
-            <span>等時線（T_eff）</span>
-            {isochroneFocus && (
-              <span className="text-[9px] font-semibold text-[var(--accent)]">強調中</span>
-            )}
-          </div>
-          <div className="flex items-center justify-between text-[10px] text-[var(--text-secondary)] tabular-nums">
-            {isoSwatches.map((s) => (
-              <span key={s.min} className="flex items-center gap-1">
+        {showFloodSwatches ? (
+          <div className="grid grid-cols-5 gap-1 text-[9px] text-[var(--text-secondary)] tabular-nums">
+            {FLOOD_SWATCHES.map((s) => (
+              <div key={s.label} className="flex flex-col items-center gap-0.5">
                 <span
-                  className="inline-block h-[3px] w-3 rounded-[1px]"
+                  className="h-2 w-full rounded-[1px] border border-[var(--border-strong)]/60"
                   style={{ backgroundColor: s.color }}
                 />
-                {s.min}
-              </span>
+                <span className="whitespace-nowrap">{s.label}</span>
+              </div>
             ))}
           </div>
-        </div>
-      )}
+        ) : (
+          <>
+            <div
+              className={`h-2 w-full rounded-xs border border-[var(--border-strong)] ${isochroneFocus ? "opacity-35" : ""}`}
+              style={{ background: gradient }}
+            />
+            <div className="mt-1 flex justify-between text-[10px] font-medium text-[var(--text-muted)] tabular-nums">
+              {labels.map((l) => (
+                <span key={l}>{l}</span>
+              ))}
+            </div>
+          </>
+        )}
+
+        {hazardOverlay.flood && !showFloodSwatches && (
+          <div className="mt-2 border-t border-[var(--border-hairline)] pt-1.5">
+            <div className="mb-1 text-[9px] font-semibold text-[var(--text-muted)]">
+              重ねるハザードマップ: 洪水浸水深（L2）
+            </div>
+            <div className="grid grid-cols-5 gap-1 text-[9px] text-[var(--text-secondary)] tabular-nums">
+              {FLOOD_SWATCHES.map((s) => (
+                <div key={s.label} className="flex flex-col items-center gap-0.5">
+                  <span
+                    className="h-1.5 w-full rounded-[1px]"
+                    style={{ backgroundColor: s.color }}
+                  />
+                  <span>{s.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {mode === "buyer" && showIsochrones && (
+          <div className="mt-2 border-t border-[var(--border-hairline)] pt-1.5">
+            <div className="mb-1 flex items-center justify-between text-[10px] text-[var(--text-muted)]">
+              <span>等時線（T_eff）</span>
+              {isochroneFocus && (
+                <span className="text-[9px] font-semibold text-[var(--accent)]">強調中</span>
+              )}
+            </div>
+            <div className="flex items-center justify-between text-[10px] text-[var(--text-secondary)] tabular-nums">
+              {isoSwatches.map((s) => (
+                <span key={s.min} className="flex items-center gap-1">
+                  <span
+                    className="inline-block h-[3px] w-3 rounded-[1px]"
+                    style={{ backgroundColor: s.color }}
+                  />
+                  {s.min}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

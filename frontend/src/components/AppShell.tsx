@@ -37,11 +37,14 @@ import {
   type BusRouteConfig,
   type BusStopPoint,
   type BuyerMetric,
+  type CellAttributesDataset,
   type ComputedCell,
   type Destination,
   type GridDataset,
+  type HazardOverlayState,
   type LandUseCategory,
   type LineStation,
+  type PlannerMetric,
   type PlannerScenarioSnapshot,
   type StationMarketStat,
   type TimelineDataset,
@@ -119,6 +122,7 @@ export default function AppShell() {
   const [timeslot, setTimeslot] = React.useState<Timeslot>("morning");
   const [dataset, setDataset] = React.useState<GridDataset | null>(null);
   const [marketStats, setMarketStats] = React.useState<Record<string, StationMarketStat>>({});
+  const [cellAttrs, setCellAttrs] = React.useState<CellAttributesDataset | null>(null);
   const [destTimesByH3, setDestTimesByH3] = React.useState<Record<string, DestTimeBreakdown[]>>({});
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -127,6 +131,14 @@ export default function AppShell() {
 
   // Buyer controls (simultaneous Min/Max price & time + land-use + 3-way sort)
   const [metric, setMetric] = React.useState<BuyerMetric>("undervalued_score");
+  const [plannerMetric, setPlannerMetric] = React.useState<PlannerMetric>("price_lift_pct");
+  const [hazardOverlay, setHazardOverlay] = React.useState<HazardOverlayState>({
+    flood: false,
+    hightide: false,
+    landslide: false,
+    opacity: 0.62,
+  });
+  const [excludeFloodRisk, setExcludeFloodRisk] = React.useState<boolean>(false);
   const [buyerSortMode, setBuyerSortMode] = React.useState<BuyerSortMode>("cheapest");
   const [landUseFilter, setLandUseFilter] = React.useState<LandUseCategory>("all");
   const [useConstraintScale, setUseConstraintScale] = React.useState<boolean>(true);
@@ -136,6 +148,7 @@ export default function AppShell() {
   const [showIsochrones, setShowIsochrones] = React.useState<boolean>(true);
   const [isochroneFocus, setIsochroneFocus] = React.useState<boolean>(false);
   const [showRailLines, setShowRailLines] = React.useState<boolean>(true);
+  const [showStations, setShowStations] = React.useState<boolean>(true);
   const [penaltyEnabled, setPenaltyEnabled] = React.useState<boolean>(true);
   const [penaltyMinutes, setPenaltyMinutes] = React.useState<number>(DEFAULT_TRANSFER_PENALTY_MIN);
   const [buyerLineId, setBuyerLineId] = React.useState<string | null>(null);
@@ -224,12 +237,14 @@ export default function AppShell() {
       dataProvider.getDestinations(),
       dataProvider.getLines(),
       dataProvider.getStationMarketStats(),
+      dataProvider.getCellAttributes(),
     ])
-      .then(([destData, linesData, mStats]) => {
+      .then(([destData, linesData, mStats, attrs]) => {
         if (!active) return;
         setDestinations(destData);
         setLines(linesData);
         setMarketStats(mStats);
+        if (attrs) setCellAttrs(attrs);
         if (linesData.length > 0) {
           const urlParsed = parseAppStateFromQuery(window.location.search);
           const preferred =
@@ -490,17 +505,38 @@ export default function AppShell() {
         const lu = c.land_use ?? "residential";
         if (lu !== landUseFilter) return false;
       }
+      if (excludeFloodRisk && (c.flood ?? 0) > 0) {
+        return false;
+      }
       return true;
     },
-    [budgetRangeMan, timeRangeMin, buyerLineId, buyerLineStations, landUseFilter]
+    [budgetRangeMan, timeRangeMin, buyerLineId, buyerLineStations, landUseFilter, excludeFloodRisk]
   );
 
+  // Enrich cells with official open data sidecar (population, demographics, ridership, elevation, flood)
+  const enrichedCells = React.useMemo(() => {
+    if (!cellAttrs) return computedCells;
+    const attrMap = cellAttrs.cells;
+    const riderMap = cellAttrs.station_ridership;
+    return computedCells.map((c) => {
+      const a = attrMap[c.h3_index];
+      const stKey = c.nearest_station.replace(/駅$/, "").trim();
+      const rider = riderMap[stKey] ?? riderMap[c.nearest_station];
+      if (!a && rider === undefined) return c;
+      return {
+        ...c,
+        ...(a ?? {}),
+        station_ridership: rider,
+      };
+    });
+  }, [computedCells, cellAttrs]);
+
   const buyerCellsWithMatch = React.useMemo(() => {
-    return computedCells.map((c) => ({
+    return enrichedCells.map((c) => ({
       ...c,
       is_matched: buyerMatchPredicate(c),
     }));
-  }, [computedCells, buyerMatchPredicate]);
+  }, [enrichedCells, buyerMatchPredicate]);
 
   const matchedBuyerCells = React.useMemo(
     () => buyerCellsWithMatch.filter((c) => c.is_matched),
@@ -552,7 +588,7 @@ export default function AppShell() {
   }, []);
 
   const simulation = React.useMemo(() => {
-    if (mode !== "planner" || !selectedLine || computedCells.length === 0) return null;
+    if (mode !== "planner" || !selectedLine || enrichedCells.length === 0) return null;
     const penaltyDelta = (penaltyEnabled ? penaltyMinutes : 0) - DEFAULT_TRANSFER_PENALTY_MIN;
     const hourBaseFreq = getEffectiveFreqForHour(
       selectedLine.freq_morning,
@@ -565,7 +601,7 @@ export default function AppShell() {
       freq_daytime: hourBaseFreq,
     };
     return runPlannerSimulation({
-      cells: computedCells,
+      cells: enrichedCells,
       regression,
       line: lineAtHour,
       timeslot,
@@ -580,7 +616,7 @@ export default function AppShell() {
   }, [
     mode,
     selectedLine,
-    computedCells,
+    enrichedCells,
     regression,
     timeslot,
     departureHour,
@@ -905,6 +941,9 @@ export default function AppShell() {
         avgDeltaTeffMin: simulation.avgDeltaTeff,
         avgPriceLiftPct: simulation.avgPriceLiftPct,
         totalAreaImpactOku: simulation.totalValueImpactOkuJpy,
+        beneficiaryPop: simulation.beneficiaryPop,
+        annualTimeBenefitOkuJpy: simulation.annualTimeBenefitOkuJpy,
+        annualTaxRevenueOkuJpy: simulation.annualTaxRevenueOkuJpy,
       };
       if (slot === "A") setScenarioA(snap);
       else setScenarioB(snap);
@@ -955,6 +994,12 @@ export default function AppShell() {
               mode={mode}
               metric={metric}
               onMetricChange={handleMetricChange}
+              plannerMetric={plannerMetric}
+              onPlannerMetricChange={setPlannerMetric}
+              hazardOverlay={hazardOverlay}
+              onHazardOverlayChange={(patch) =>
+                setHazardOverlay((prev) => ({ ...prev, ...patch }))
+              }
               buyerSortMode={buyerSortMode}
               useConstraintScale={useConstraintScale}
               cells={displayedCells}
@@ -982,6 +1027,8 @@ export default function AppShell() {
               }}
               showRailLines={showRailLines}
               onToggleRailLines={() => setShowRailLines((v) => !v)}
+              showStations={showStations}
+              onToggleStations={() => setShowStations((v) => !v)}
               isDark={isDark}
               flyTarget={flyTarget}
               busDrawingMode={busDrawingMode}
@@ -998,10 +1045,12 @@ export default function AppShell() {
             <MapLegend
               mode={mode}
               metric={metric}
+              plannerMetric={plannerMetric}
               buyerSortMode={buyerSortMode}
               useConstraintScale={useConstraintScale}
               showIsochrones={showIsochrones}
               isochroneFocus={isochroneFocus}
+              hazardOverlay={hazardOverlay}
               lodRes={lodRes}
               timelineActive={timelineActive}
               timelineViewMode={timelineViewMode}
@@ -1109,6 +1158,8 @@ export default function AppShell() {
                     onSortModeChange={handleSortModeChange}
                     landUseFilter={landUseFilter}
                     onLandUseFilterChange={setLandUseFilter}
+                    excludeFloodRisk={excludeFloodRisk}
+                    onToggleExcludeFloodRisk={() => setExcludeFloodRisk((v) => !v)}
                     marketStats={marketStats}
                     onExportCsv={handleExportBuyerCsv}
                     penaltyEnabled={penaltyEnabled}
@@ -1223,6 +1274,8 @@ export default function AppShell() {
                     onResetSimulation={handleResetSimulation}
                     regression={regression}
                     simulation={simulation}
+                    plannerMetric={plannerMetric}
+                    onPlannerMetricChange={setPlannerMetric}
                     scenarioA={scenarioA}
                     scenarioB={scenarioB}
                     onSaveScenario={handleSaveScenario}
@@ -1356,6 +1409,8 @@ export default function AppShell() {
                   onSortModeChange={handleSortModeChange}
                   landUseFilter={landUseFilter}
                   onLandUseFilterChange={setLandUseFilter}
+                  excludeFloodRisk={excludeFloodRisk}
+                  onToggleExcludeFloodRisk={() => setExcludeFloodRisk((v) => !v)}
                   marketStats={marketStats}
                   onExportCsv={handleExportBuyerCsv}
                   penaltyEnabled={penaltyEnabled}
@@ -1421,6 +1476,8 @@ export default function AppShell() {
                     onResetSimulation={handleResetSimulation}
                     regression={regression}
                     simulation={simulation}
+                    plannerMetric={plannerMetric}
+                    onPlannerMetricChange={setPlannerMetric}
                     scenarioA={scenarioA}
                     scenarioB={scenarioB}
                     onSaveScenario={handleSaveScenario}

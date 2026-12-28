@@ -2,7 +2,52 @@ export type Timeslot = "morning" | "daytime";
 
 export type AppMode = "buyer" | "planner";
 
-export type BuyerMetric = "undervalued_score" | "t_eff" | "land_price";
+export type BuyerMetric =
+  | "undervalued_score"
+  | "t_eff"
+  | "land_price"
+  | "pop_density"
+  | "pop_change_2040"
+  | "elderly_pct"
+  | "elevation"
+  | "flood_risk";
+
+export type PlannerMetric =
+  | "price_lift_pct"
+  | "area_value_impact"
+  | "time_benefit"
+  | "beneficiary_pop"
+  | "delta_teff"
+  | "pop_density"
+  | "flood_risk"
+  | "elevation";
+
+export interface HazardOverlayState {
+  flood: boolean;
+  hightide: boolean;
+  landslide: boolean;
+  opacity: number;
+}
+
+export interface CellAttributes {
+  pop: number;
+  pop_d: number;
+  pop_chg40: number;
+  work_pct: number;
+  old_pct: number;
+  elev: number | null;
+  flood: number;
+}
+
+export interface CellAttributesDataset {
+  meta: {
+    sources: Record<string, string>;
+    cell_count?: number;
+    station_ridership_count?: number;
+  };
+  cells: Record<string, CellAttributes>;
+  station_ridership: Record<string, number>;
+}
 
 export type BuyerSearchMode = "budget" | "time";
 
@@ -34,6 +79,9 @@ export interface PlannerScenarioSnapshot {
   avgDeltaTeffMin: number;
   avgPriceLiftPct: number;
   totalAreaImpactOku: number;
+  beneficiaryPop?: number;
+  annualTimeBenefitOkuJpy?: number;
+  annualTaxRevenueOkuJpy?: number;
 }
 
 export type TimeSortMode = "cheapest" | "undervalued";
@@ -178,6 +226,15 @@ export interface GridCell {
   land_use?: CellLandUse;
   crosses_river?: boolean;
   is_interpolated?: boolean;
+  // Enriched official open data attributes (sidecar cell_attributes.json)
+  pop?: number;
+  pop_d?: number;
+  pop_chg40?: number;
+  work_pct?: number;
+  old_pct?: number;
+  elev?: number | null;
+  flood?: number;
+  station_ridership?: number;
 }
 
 export interface RegressionParams {
@@ -274,6 +331,8 @@ export interface ComputedCell extends GridCell {
   price_lift_pct: number;
   theoretical_price_sim: number;
   estimated_land_value_delta_jpy: number;
+  area_value_impact_oku_jpy?: number;
+  annual_time_benefit_man_jpy?: number;
   improvement_source?: "none" | "rail" | "bus" | "both";
   bus_route_name?: string | null;
   t_eff_bus?: number | null;
@@ -315,6 +374,9 @@ export interface SimulationSummary {
   avgDeltaTeff: number;
   avgPriceLiftPct: number;
   totalValueImpactOkuJpy: number;
+  beneficiaryPop: number;
+  annualTimeBenefitOkuJpy: number;
+  annualTaxRevenueOkuJpy: number;
   sampleTheoreticalLiftPct: number;
   stationImpacts: StationImpactSummary[];
   simulatedCells: ComputedCell[];

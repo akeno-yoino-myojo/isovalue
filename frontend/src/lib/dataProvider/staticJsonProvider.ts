@@ -1,6 +1,7 @@
 import { computeGridDatasetForStation, computeTimelineForStation } from "../transitRouter";
 import type { TransitDataProvider } from "./interface";
 import type {
+  CellAttributesDataset,
   Destination,
   GridDataset,
   SampleTransaction,
@@ -27,6 +28,8 @@ export class StaticJsonDataProvider implements TransitDataProvider {
   private txByStationPromise: Promise<Record<string, SampleTransaction[]>> | null = null;
   private marketStatsCache: Record<string, StationMarketStat> | null = null;
   private marketStatsPromise: Promise<Record<string, StationMarketStat>> | null = null;
+  private cellAttrsCache: CellAttributesDataset | null = null;
+  private cellAttrsPromise: Promise<CellAttributesDataset | null> | null = null;
   private gridCache = new Map<string, GridDataset>();
   private timelineCache = new Map<string, TimelineDataset>();
 
@@ -140,6 +143,28 @@ export class StaticJsonDataProvider implements TransitDataProvider {
       })();
     }
     return this.marketStatsPromise;
+  }
+
+  async getCellAttributes(): Promise<CellAttributesDataset | null> {
+    if (this.cellAttrsCache) return this.cellAttrsCache;
+    if (!this.cellAttrsPromise) {
+      this.cellAttrsPromise = (async () => {
+        try {
+          const res = await fetch(`${this.basePath}/cell_attributes.json`, {
+            cache: "force-cache",
+          });
+          if (res.ok) {
+            const data = (await res.json()) as CellAttributesDataset;
+            this.cellAttrsCache = data;
+            return data;
+          }
+        } catch {
+          // Graceful fallback if sidecar is missing
+        }
+        return null;
+      })();
+    }
+    return this.cellAttrsPromise;
   }
 
   async getGridData(

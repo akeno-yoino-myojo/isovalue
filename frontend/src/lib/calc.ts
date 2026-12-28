@@ -17,6 +17,16 @@ import type {
 export const DEFAULT_TRANSFER_PENALTY_MIN = 5;
 /** Assumed share of an H3 hexagon occupied by taxable/developable residential & commercial land. */
 export const DEVELOPABLE_LAND_RATIO = 0.35;
+/** Tokyo metro rail modal share among working-age commuters (simplified B/C). */
+export const RAIL_MODAL_SHARE = 0.55;
+/** Annual commuting workdays (round-trip × 2). */
+export const WORKDAYS_PER_YEAR = 240;
+/** Value of travel time saving (JPY/min, ≈ 2,400 JPY/hr, MLIT B/C reference). */
+export const VALUE_OF_TIME_JPY_PER_MIN = 40;
+/** Property tax assessment ratio (課税標準割合). */
+export const TAX_ASSESSMENT_RATIO = 0.7;
+/** Standard municipal property tax rate (固定資産税標準税率). */
+export const PROPERTY_TAX_RATE = 0.014;
 /** Bus walk catchment threshold (meters). */
 export const BUS_CATCHMENT_M = 800;
 export const WALK_SPEED_M_PER_MIN = 80;
@@ -321,6 +331,8 @@ export function runPlannerSimulation(input: PlannerSimulationInput): SimulationS
   let sumDeltaTeff = 0;
   let sumPriceLiftPct = 0;
   let totalValueImpactJpy = 0;
+  let beneficiaryPop = 0;
+  let totalTimeBenefitManJpy = 0;
 
   const stationBuckets = new Map<
     string,
@@ -442,6 +454,15 @@ export function runPlannerSimulation(input: PlannerSimulationInput): SimulationS
     }
     const deltaValueJpy =
       hexAreaM2 * DEVELOPABLE_LAND_RATIO * (theoreticalPriceSim - cell.theoretical_price_adj);
+    const areaValueImpactOku = Number((deltaValueJpy / 1e8).toFixed(2));
+
+    // Simplified MLIT Cost-Benefit Manual annual time-saving benefit (万円/年)
+    const workingPop = (cell.pop ?? 0) * ((cell.work_pct ?? 64) / 100);
+    const railCommuters = workingPop * RAIL_MODAL_SHARE;
+    const savedMin = -actualDelta; // positive when faster
+    const annualTimeBenefitMan = Number(
+      ((railCommuters * 2 * WORKDAYS_PER_YEAR * savedMin * VALUE_OF_TIME_JPY_PER_MIN) / 10_000).toFixed(1)
+    );
 
     affectedCellCount += 1;
     if (improvementSource === "rail" || improvementSource === "both") railAffectedCellCount += 1;
@@ -449,6 +470,10 @@ export function runPlannerSimulation(input: PlannerSimulationInput): SimulationS
     sumDeltaTeff += actualDelta;
     sumPriceLiftPct += priceLiftPct;
     totalValueImpactJpy += deltaValueJpy;
+    if (actualDelta < -0.05) {
+      beneficiaryPop += cell.pop ?? 0;
+    }
+    totalTimeBenefitManJpy += annualTimeBenefitMan;
 
     const bucket = stationBuckets.get(cell.nearest_station) ?? {
       count: 0,
@@ -474,6 +499,8 @@ export function runPlannerSimulation(input: PlannerSimulationInput): SimulationS
       price_lift_pct: priceLiftPct,
       theoretical_price_sim: theoreticalPriceSim,
       estimated_land_value_delta_jpy: deltaValueJpy,
+      area_value_impact_oku_jpy: areaValueImpactOku,
+      annual_time_benefit_man_jpy: annualTimeBenefitMan,
       improvement_source: improvementSource,
       bus_route_name: busImproved && bestBus ? bestBus.routeName : null,
       t_eff_bus: bestBus?.t_eff_bus ?? null,
@@ -509,6 +536,11 @@ export function runPlannerSimulation(input: PlannerSimulationInput): SimulationS
     avgPriceLiftPct:
       affectedCellCount > 0 ? Number((sumPriceLiftPct / affectedCellCount).toFixed(2)) : 0,
     totalValueImpactOkuJpy: Number((totalValueImpactJpy / 1e8).toFixed(1)),
+    beneficiaryPop: Math.round(beneficiaryPop),
+    annualTimeBenefitOkuJpy: Number((totalTimeBenefitManJpy / 10_000).toFixed(1)),
+    annualTaxRevenueOkuJpy: Number(
+      (((totalValueImpactJpy / 1e8) * TAX_ASSESSMENT_RATIO * PROPERTY_TAX_RATE)).toFixed(2)
+    ),
     sampleTheoreticalLiftPct: Number(sampleTheoreticalLiftPct.toFixed(2)),
     stationImpacts,
     simulatedCells,

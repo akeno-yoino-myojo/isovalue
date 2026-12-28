@@ -1,5 +1,6 @@
 import type { TransitDataProvider } from "./interface";
 import type {
+  CellAttributesDataset,
   Destination,
   GridDataset,
   StationMarketStat,
@@ -23,6 +24,7 @@ export class ApiTransitDataProvider implements TransitDataProvider {
   private gridCache = new Map<string, GridDataset>();
   private timelineCache = new Map<string, TimelineDataset>();
   private marketStatsCache: Record<string, StationMarketStat> | null = null;
+  private cellAttrsCache: CellAttributesDataset | null = null;
 
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
@@ -79,6 +81,17 @@ export class ApiTransitDataProvider implements TransitDataProvider {
     } catch {
       this.marketStatsCache = {};
       return {};
+    }
+  }
+
+  async getCellAttributes(): Promise<CellAttributesDataset | null> {
+    if (this.cellAttrsCache) return this.cellAttrsCache;
+    try {
+      const data = await this.fetchJson<CellAttributesDataset>(`${this.baseUrl}/cell-attributes`);
+      this.cellAttrsCache = data;
+      return data;
+    } catch {
+      return null;
     }
   }
 }

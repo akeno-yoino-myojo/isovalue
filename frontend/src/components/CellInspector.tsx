@@ -21,12 +21,16 @@ import {
   House,
   KeyRound,
   Landmark,
+  Mountain,
   MousePointerClick,
+  ShieldAlert,
+  SlidersHorizontal,
   TrainFront,
   TrendingDown,
+  Users,
   Waves,
 } from "lucide-react";
-import { formatManYenPerSqm, formatPriceYen } from "@/lib/colors";
+import { FLOOD_RANK_LABELS, formatManYenPerSqm, formatPriceYen } from "@/lib/colors";
 import { estimateHousingCosts } from "@/lib/housingEstimate";
 import type {
   AppMode,
@@ -66,6 +70,23 @@ const CATEGORY_TABS: Array<{
   { id: "house_land", label: "戸建・土地", icon: House },
 ];
 
+type InspectorSectionKey = "basics" | "housing" | "trend" | "portals" | "transactions";
+const INSPECTOR_STORAGE_KEY = "isovalue-inspector-sections";
+const DEFAULT_SECTIONS: Record<InspectorSectionKey, boolean> = {
+  basics: true,
+  housing: true,
+  trend: true,
+  portals: true,
+  transactions: true,
+};
+const SECTION_OPTIONS: Array<{ key: InspectorSectionKey; label: string }> = [
+  { key: "basics", label: "基本情報・人口・防災" },
+  { key: "housing", label: "物件総額・家賃目安" },
+  { key: "trend", label: "地価10年推移" },
+  { key: "portals", label: "物件検索リンク" },
+  { key: "transactions", label: "周辺成約事例" },
+];
+
 export default function CellInspector({
   cell,
   mode,
@@ -82,6 +103,45 @@ export default function CellInspector({
   onBackToList,
 }: CellInspectorProps) {
   const [propertyCategory, setPropertyCategory] = React.useState<PropertyCategory>("rent");
+  const [sectionsOpen, setSectionsOpen] = React.useState(false);
+  const [visibleSections, setVisibleSections] =
+    React.useState<Record<InspectorSectionKey, boolean>>(DEFAULT_SECTIONS);
+  const sectionsRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(INSPECTOR_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<Record<InspectorSectionKey, boolean>>;
+        setVisibleSections((prev) => ({ ...prev, ...parsed }));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!sectionsOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (sectionsRef.current && !sectionsRef.current.contains(e.target as Node)) {
+        setSectionsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [sectionsOpen]);
+
+  const toggleSection = React.useCallback((key: InspectorSectionKey) => {
+    setVisibleSections((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        window.localStorage.setItem(INSPECTOR_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   if (!cell) {
     return (
@@ -139,9 +199,41 @@ export default function CellInspector({
           <h2 className="truncate text-base font-bold text-[var(--text-primary)]">
             {resolvedAddress || cell.address || `${cleanStation}駅 周辺`}
           </h2>
-          <span className="shrink-0 font-mono text-[10px] text-[var(--text-faint)]">
-            {cell.h3_index.slice(0, 10)}
-          </span>
+          <div className="relative flex shrink-0 items-center gap-1.5" ref={sectionsRef}>
+            <span className="font-mono text-[10px] text-[var(--text-faint)]">
+              {cell.h3_index.slice(0, 8)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSectionsOpen((v) => !v)}
+              title="表示する項目をカスタマイズ"
+              className="flex items-center gap-0.5 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[9px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            >
+              <SlidersHorizontal className="h-2.5 w-2.5" strokeWidth={1.75} />
+              表示
+            </button>
+            {sectionsOpen && (
+              <div className="absolute right-0 top-[24px] z-30 w-[184px] rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 space-y-1">
+                <div className="px-1 text-[9px] font-semibold text-[var(--text-muted)]">
+                  詳細パネルの表示項目
+                </div>
+                {SECTION_OPTIONS.map((opt) => (
+                  <label
+                    key={opt.key}
+                    className="flex cursor-pointer items-center gap-2 rounded-sm px-1.5 py-1 text-[10px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={visibleSections[opt.key]}
+                      onChange={() => toggleSection(opt.key)}
+                      className="accent-[var(--accent)]"
+                    />
+                    <span>{opt.label}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         {(resolvedAddress || cell.address) ? (
           <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
@@ -418,7 +510,91 @@ export default function CellInspector({
         )}
       </section>
 
+      {/* Area Basic Info: Population, Demographics, Ridership, Elevation & Hazard */}
+      {visibleSections.basics && (cell.pop !== undefined || cell.elev !== undefined || cell.station_ridership !== undefined) && (
+        <section className="border-b border-[var(--border-hairline)] p-3.5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-primary)]">
+              <Users className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.75} />
+              エリア基本情報（人口・地形・防災）
+            </h3>
+            <span className="text-[9px] text-[var(--text-faint)]">国交省・国土地理院</span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 tabular-nums text-[10px]">
+            {cell.pop !== undefined && (
+              <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-1.5">
+                <div className="text-[9px] text-[var(--text-muted)]">推計人口 / 密度（2025）</div>
+                <div className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                  {cell.pop.toLocaleString("ja-JP")}人
+                  <span className="ml-1 text-[9px] font-normal text-[var(--text-muted)]">
+                    {(cell.pop_d ?? 0).toLocaleString("ja-JP")}/km²
+                  </span>
+                </div>
+              </div>
+            )}
+            {cell.pop_chg40 !== undefined && (
+              <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-1.5">
+                <div className="text-[9px] text-[var(--text-muted)]">将来人口増減（→2040）</div>
+                <div
+                  className={`mt-0.5 font-semibold ${
+                    cell.pop_chg40 >= 0 ? "text-[var(--pos-text)]" : "text-[var(--neg-text)]"
+                  }`}
+                >
+                  {cell.pop_chg40 >= 0 ? "+" : ""}
+                  {cell.pop_chg40.toFixed(1)}%
+                  <span className="ml-1 text-[9px] font-normal text-[var(--text-muted)]">
+                    高齢 {(cell.old_pct ?? 0).toFixed(1)}%
+                  </span>
+                </div>
+              </div>
+            )}
+            {cell.station_ridership !== undefined && (
+              <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-1.5">
+                <div className="flex items-center gap-1 text-[9px] text-[var(--text-muted)]">
+                  <TrainFront className="h-2.5 w-2.5" strokeWidth={1.75} />
+                  {cleanStation}駅 乗降客数
+                </div>
+                <div className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                  {cell.station_ridership.toLocaleString("ja-JP")}
+                  <span className="ml-0.5 text-[9px] font-normal text-[var(--text-faint)]">人/日</span>
+                </div>
+              </div>
+            )}
+            <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-1.5">
+              <div className="flex items-center gap-1 text-[9px] text-[var(--text-muted)]">
+                <Mountain className="h-2.5 w-2.5" strokeWidth={1.75} />
+                標高 / 洪水浸水想定
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1 font-semibold text-[var(--text-primary)]">
+                <span>
+                  {cell.elev !== null && cell.elev !== undefined ? `${cell.elev.toFixed(1)}m` : "—"}
+                </span>
+                <span className="text-[var(--text-faint)]">/</span>
+                <span
+                  className={`inline-flex items-center gap-0.5 rounded-sm px-1 text-[9px] ${
+                    (cell.flood ?? 0) === 0
+                      ? "bg-[var(--pos-bg)] text-[var(--pos-text)]"
+                      : (cell.flood ?? 0) >= 3
+                      ? "bg-[var(--neg-bg)] text-[var(--neg-text)]"
+                      : "bg-[var(--warn-bg)] text-[var(--warn-text)]"
+                  }`}
+                >
+                  <ShieldAlert className="h-2.5 w-2.5" strokeWidth={1.75} />
+                  {FLOOD_RANK_LABELS[Math.max(0, Math.min(5, Math.round(cell.flood ?? 0)))]}
+                </span>
+              </div>
+            </div>
+          </div>
+          {cell.work_pct !== undefined && cell.work_pct > 0 && (
+            <div className="text-[9px] text-[var(--text-faint)] tabular-nums">
+              生産年齢人口（15–64歳）比率: {cell.work_pct.toFixed(1)}%
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Housing Total Price & Rent Estimate (Proposal #2) */}
+      {visibleSections.housing && (
       <section className="border-b border-[var(--border-hairline)] p-3.5 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-[11px] font-semibold text-[var(--text-primary)]">
@@ -454,9 +630,10 @@ export default function CellInspector({
           </div>
         </div>
       </section>
+      )}
 
       {/* 10-Year Land Price Trend Chart (2016 - 2026) */}
-      {cellTrajectory.length >= 2 && (
+      {visibleSections.trend && cellTrajectory.length >= 2 && (
         <section className="border-b border-[var(--border-hairline)] p-3.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[11px] font-semibold text-[var(--text-primary)]">
@@ -526,7 +703,7 @@ export default function CellInspector({
       )}
 
       {/* External Property Portal Search Links */}
-      {mode === "buyer" && (
+      {mode === "buyer" && visibleSections.portals && (
         <section className="border-b border-[var(--border-hairline)] p-3.5 space-y-2.5">
           <div className="flex items-baseline justify-between">
             <h3 className="text-[11px] font-semibold text-[var(--text-primary)]">
@@ -580,6 +757,7 @@ export default function CellInspector({
       )}
 
       {/* Real Transaction Records */}
+      {visibleSections.transactions && (
       <section className="p-3.5">
         <div className="mb-2 flex items-center justify-between">
           <h3 className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-primary)]">
@@ -619,6 +797,7 @@ export default function CellInspector({
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

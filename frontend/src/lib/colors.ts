@@ -419,3 +419,335 @@ export function formatOkuYen(oku: number): string {
   }
   return `${sign}${oku.toLocaleString("ja-JP", { maximumFractionDigits: 1 })}億円`;
 }
+
+export const FLOOD_RANK_LABELS = [
+  "浸水想定なし",
+  "0.5m未満",
+  "0.5〜3.0m",
+  "3.0〜5.0m",
+  "5.0〜10.0m",
+  "10.0m以上",
+] as const;
+
+export function getPopDensityColor(
+  popDensity: number,
+  isDark = false,
+  alphaScale = 1,
+  isMatched = true
+): RGBA {
+  if (!isMatched) {
+    return isDark
+      ? [148, 163, 184, Math.round(20 * alphaScale)]
+      : [100, 116, 139, Math.round(20 * alphaScale)];
+  }
+  const alpha = Math.round((isDark ? 158 : 196) * alphaScale);
+  const t = clamp(popDensity / 25_000, 0, 1);
+  if (isDark) {
+    return lerpStops(
+      t,
+      [
+        { p: 0.0, c: [30, 41, 59] },
+        { p: 0.25, c: [14, 116, 144] },
+        { p: 0.55, c: [45, 212, 191] },
+        { p: 0.8, c: [251, 191, 36] },
+        { p: 1.0, c: [244, 63, 94] },
+      ],
+      alpha
+    );
+  }
+  return lerpStops(
+    t,
+    [
+      { p: 0.0, c: [226, 232, 240] },
+      { p: 0.25, c: [125, 190, 210] },
+      { p: 0.55, c: [13, 148, 136] },
+      { p: 0.8, c: [217, 119, 6] },
+      { p: 1.0, c: [159, 18, 57] },
+    ],
+    alpha
+  );
+}
+
+/** Diverging scale for 2025->2040 population change (-25% rose -> 0% slate -> +15% teal/sky). */
+export function getPopChangeColor(
+  changePct: number,
+  isDark = false,
+  alphaScale = 1,
+  isMatched = true
+): RGBA {
+  if (!isMatched) {
+    return isDark
+      ? [148, 163, 184, Math.round(20 * alphaScale)]
+      : [100, 116, 139, Math.round(20 * alphaScale)];
+  }
+  const alpha = Math.round((isDark ? 158 : 196) * alphaScale);
+  const t = (clamp(changePct, -25, 15) + 25) / 40;
+  if (isDark) {
+    return lerpStops(
+      t,
+      [
+        { p: 0.0, c: [225, 83, 112] },
+        { p: 0.45, c: [217, 139, 54] },
+        { p: 0.625, c: [100, 116, 139] },
+        { p: 0.82, c: [45, 212, 191] },
+        { p: 1.0, c: [56, 189, 248] },
+      ],
+      alpha
+    );
+  }
+  return lerpStops(
+    t,
+    [
+      { p: 0.0, c: [159, 18, 57] },
+      { p: 0.4, c: [217, 119, 6] },
+      { p: 0.625, c: [203, 213, 225] },
+      { p: 0.82, c: [13, 148, 136] },
+      { p: 1.0, c: [30, 58, 95] },
+    ],
+    alpha
+  );
+}
+
+export function getElderlyPctColor(
+  oldPct: number,
+  isDark = false,
+  alphaScale = 1,
+  isMatched = true
+): RGBA {
+  if (!isMatched) {
+    return isDark
+      ? [148, 163, 184, Math.round(20 * alphaScale)]
+      : [100, 116, 139, Math.round(20 * alphaScale)];
+  }
+  const alpha = Math.round((isDark ? 158 : 196) * alphaScale);
+  const t = clamp((oldPct - 12) / 28, 0, 1);
+  if (isDark) {
+    return lerpStops(
+      t,
+      [
+        { p: 0.0, c: [45, 212, 191] },
+        { p: 0.4, c: [56, 189, 248] },
+        { p: 0.72, c: [251, 191, 36] },
+        { p: 1.0, c: [244, 63, 94] },
+      ],
+      alpha
+    );
+  }
+  return lerpStops(
+    t,
+    [
+      { p: 0.0, c: [15, 118, 110] },
+      { p: 0.4, c: [125, 175, 194] },
+      { p: 0.72, c: [217, 119, 6] },
+      { p: 1.0, c: [159, 18, 57] },
+    ],
+    alpha
+  );
+}
+
+export function getElevationColor(
+  elevM: number | null | undefined,
+  isDark = false,
+  alphaScale = 1,
+  isMatched = true
+): RGBA {
+  if (!isMatched) {
+    return isDark
+      ? [148, 163, 184, Math.round(20 * alphaScale)]
+      : [100, 116, 139, Math.round(20 * alphaScale)];
+  }
+  if (elevM === null || elevM === undefined || !Number.isFinite(elevM)) {
+    return isDark ? [51, 65, 85, 65] : [203, 213, 225, 80];
+  }
+  const alpha = Math.round((isDark ? 158 : 196) * alphaScale);
+  const t = clamp(elevM / 55, 0, 1);
+  if (isDark) {
+    return lerpStops(
+      t,
+      [
+        { p: 0.0, c: [30, 64, 108] },   // low-lying coastal/river plain
+        { p: 0.25, c: [14, 116, 144] },
+        { p: 0.55, c: [45, 190, 175] },
+        { p: 0.82, c: [217, 168, 76] },
+        { p: 1.0, c: [180, 120, 68] },  // upland plateau
+      ],
+      alpha
+    );
+  }
+  return lerpStops(
+    t,
+    [
+      { p: 0.0, c: [147, 197, 218] },  // low-lying
+      { p: 0.25, c: [100, 165, 190] },
+      { p: 0.55, c: [120, 175, 140] },
+      { p: 0.82, c: [217, 165, 92] },
+      { p: 1.0, c: [146, 94, 52] },    // upland plateau
+    ],
+    alpha
+  );
+}
+
+/** Matches official GSI Flood Hazard Depth L2 palette (0 = no flood risk). */
+export function getFloodRiskColor(
+  rank: number | undefined,
+  isDark = false,
+  alphaScale = 1,
+  isMatched = true
+): RGBA {
+  if (!isMatched) {
+    return isDark
+      ? [148, 163, 184, Math.round(18 * alphaScale)]
+      : [100, 116, 139, Math.round(18 * alphaScale)];
+  }
+  const r = Math.max(0, Math.min(5, Math.round(rank ?? 0)));
+  if (r === 0) {
+    return isDark
+      ? [51, 65, 85, Math.round(52 * alphaScale)]
+      : [226, 232, 240, Math.round(80 * alphaScale)];
+  }
+  const alpha = Math.round((isDark ? 175 : 210) * alphaScale);
+  const palette: Array<[number, number, number]> = [
+    [226, 232, 240], // unused 0
+    [247, 245, 120], // 1: <0.5m
+    [253, 196, 110], // 2: 0.5-3.0m
+    [248, 138, 118], // 3: 3.0-5.0m
+    [225, 76, 90],   // 4: 5.0-10.0m
+    [190, 56, 130],  // 5: >=10.0m
+  ];
+  const c = palette[r];
+  return [c[0], c[1], c[2], alpha];
+}
+
+export function getPlannerMetricColor(
+  cell: {
+    is_affected: boolean;
+    price_lift_pct: number;
+    delta_t_eff: number;
+    area_value_impact_oku_jpy?: number;
+    annual_time_benefit_man_jpy?: number;
+    pop?: number;
+    pop_d?: number;
+    elev?: number | null;
+    flood?: number;
+  },
+  metric:
+    | "price_lift_pct"
+    | "area_value_impact"
+    | "time_benefit"
+    | "beneficiary_pop"
+    | "delta_teff"
+    | "pop_density"
+    | "flood_risk"
+    | "elevation",
+  isDark = false
+): RGBA {
+  if (metric === "pop_density") return getPopDensityColor(cell.pop_d ?? 0, isDark, 1, true);
+  if (metric === "flood_risk") return getFloodRiskColor(cell.flood, isDark, 1, true);
+  if (metric === "elevation") return getElevationColor(cell.elev, isDark, 1, true);
+  if (metric === "beneficiary_pop") {
+    if (!cell.is_affected || cell.delta_t_eff >= -0.05) {
+      return isDark ? [51, 65, 85, 50] : [203, 213, 225, 80];
+    }
+    return getPopDensityColor(cell.pop_d ?? 0, isDark, 1, true);
+  }
+  if (!cell.is_affected) {
+    return isDark ? [51, 65, 85, 55] : [203, 213, 225, 85];
+  }
+  if (metric === "delta_teff") {
+    const saved = -cell.delta_t_eff;
+    const t = clamp((saved + 2) / 14, 0, 1);
+    const alpha = isDark ? 175 : 212;
+    return isDark
+      ? lerpStops(
+          t,
+          [
+            { p: 0.0, c: [244, 114, 132] },
+            { p: 0.14, c: [100, 116, 139] },
+            { p: 0.55, c: [45, 212, 191] },
+            { p: 1.0, c: [56, 189, 248] },
+          ],
+          alpha
+        )
+      : lerpStops(
+          t,
+          [
+            { p: 0.0, c: [159, 18, 57] },
+            { p: 0.14, c: [203, 213, 225] },
+            { p: 0.55, c: [13, 148, 136] },
+            { p: 1.0, c: [30, 58, 95] },
+          ],
+          alpha
+        );
+  }
+  if (metric === "area_value_impact") {
+    const v = cell.area_value_impact_oku_jpy ?? 0;
+    const alpha = isDark ? 175 : 212;
+    if (Math.abs(v) < 0.05) return isDark ? [100, 116, 139, 100] : [148, 163, 184, 125];
+    const t = clamp(Math.abs(v) / 80, 0, 1);
+    return v > 0
+      ? lerpStops(
+          t,
+          isDark
+            ? [
+                { p: 0.0, c: [56, 189, 248] },
+                { p: 0.55, c: [45, 212, 191] },
+                { p: 1.0, c: [252, 211, 77] },
+              ]
+            : [
+                { p: 0.0, c: [96, 155, 180] },
+                { p: 0.55, c: [13, 148, 136] },
+                { p: 1.0, c: [15, 76, 92] },
+              ],
+          alpha
+        )
+      : lerpStops(
+          t,
+          isDark
+            ? [
+                { p: 0.0, c: [251, 191, 36] },
+                { p: 1.0, c: [244, 114, 132] },
+              ]
+            : [
+                { p: 0.0, c: [217, 119, 6] },
+                { p: 1.0, c: [159, 18, 57] },
+              ],
+          alpha
+        );
+  }
+  if (metric === "time_benefit") {
+    const v = cell.annual_time_benefit_man_jpy ?? 0;
+    const alpha = isDark ? 175 : 212;
+    if (Math.abs(v) < 10) return isDark ? [100, 116, 139, 100] : [148, 163, 184, 125];
+    const t = clamp(Math.abs(v) / 12_000, 0, 1);
+    return v > 0
+      ? lerpStops(
+          t,
+          isDark
+            ? [
+                { p: 0.0, c: [56, 189, 248] },
+                { p: 0.5, c: [45, 212, 191] },
+                { p: 1.0, c: [252, 211, 77] },
+              ]
+            : [
+                { p: 0.0, c: [96, 155, 180] },
+                { p: 0.5, c: [13, 148, 136] },
+                { p: 1.0, c: [30, 58, 95] },
+              ],
+          alpha
+        )
+      : lerpStops(
+          t,
+          isDark
+            ? [
+                { p: 0.0, c: [251, 191, 36] },
+                { p: 1.0, c: [244, 114, 132] },
+              ]
+            : [
+                { p: 0.0, c: [217, 119, 6] },
+                { p: 1.0, c: [159, 18, 57] },
+              ],
+          alpha
+        );
+  }
+  return getSimulationLiftColor(cell.price_lift_pct, cell.is_affected, isDark);
+}

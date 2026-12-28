@@ -1,4 +1,5 @@
 import type {
+  CellAttributesDataset,
   Destination,
   GridDataset,
   StationMarketStat,
@@ -22,4 +23,5 @@ export interface TransitDataProvider {
   ): Promise<GridDataset>;
   getTimelineData(destId: string): Promise<TimelineDataset>;
   getStationMarketStats(): Promise<Record<string, StationMarketStat>>;
+  getCellAttributes(): Promise<CellAttributesDataset | null>;
 }

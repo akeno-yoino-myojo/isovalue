@@ -15,14 +15,31 @@ import { MapboxOverlay, type MapboxOverlayProps } from "@deck.gl/mapbox";
 import { H3HexagonLayer } from "@deck.gl/geo-layers";
 import { PathLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type { PickingInfo } from "@deck.gl/core";
-import { Box, Clock, Compass, Eye, Landmark, Route, TrainFront, TrendingDown } from "lucide-react";
+import {
+  Box,
+  ChevronDown,
+  Compass,
+  Eye,
+  Layers,
+  Mountain,
+  Route,
+  ShieldAlert,
+  TrainFront,
+  Users,
+} from "lucide-react";
 import { findNearestStation } from "@/lib/calc";
 import {
   ensureDarkVisibleRgb,
+  FLOOD_RANK_LABELS,
   formatManYenPerSqm,
   getBudgetFastestColor,
+  getElderlyPctColor,
+  getElevationColor,
+  getFloodRiskColor,
   getLandPriceColor,
-  getSimulationLiftColor,
+  getPlannerMetricColor,
+  getPopChangeColor,
+  getPopDensityColor,
   getTeffColor,
   getTimeCheapestColor,
   getTimelinePriceDeltaColor,
@@ -45,8 +62,10 @@ import type {
   BuyerSortMode,
   ComputedCell,
   Destination,
+  HazardOverlayState,
   IsochroneFeatureCollection,
   LineStation,
+  PlannerMetric,
   RegressionParams,
   TimelineViewMode,
   TransitLine,
@@ -57,11 +76,58 @@ const DEST_MARKER_COLORS = ["#0284C7", "#0D9488", "#D97706"];
 const DARK_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
 const LIGHT_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 const EMPTY_FC: IsochroneFeatureCollection = { type: "FeatureCollection", features: [] };
+const EMPTY_POINT_FC = {
+  type: "FeatureCollection" as const,
+  features: [] as Array<{
+    type: "Feature";
+    geometry: { type: "Point"; coordinates: [number, number] };
+    properties: {
+      name: string;
+      lineCount: number;
+      isHub: boolean;
+      isHighlighted: boolean;
+      highlightColor: string;
+      sortKey: number;
+    };
+  }>,
+};
 const CJK_FONT_STACK = [
   "Montserrat SemiBold",
   "Open Sans Bold",
   "Noto Sans Regular",
   "Noto Sans CJK JP Regular",
+];
+
+const BUYER_METRIC_OPTIONS: Array<{
+  id: BuyerMetric;
+  label: string;
+  desc: string;
+  group: "価値・交通" | "人口・地形・防災";
+}> = [
+  { id: "undervalued_score", label: "穴場スコア", desc: "交通利便性に対する割安率(%)", group: "価値・交通" },
+  { id: "t_eff", label: "実質到達時間", desc: "徒歩・待ち・乗車・乗換の合計", group: "価値・交通" },
+  { id: "land_price", label: "公示地価", desc: "1㎡あたり地価（対数スケール）", group: "価値・交通" },
+  { id: "pop_density", label: "人口密度", desc: "2025年推計 人/km²（H30）", group: "人口・地形・防災" },
+  { id: "pop_change_2040", label: "将来人口増減", desc: "2025→2040年 変化率(%)", group: "人口・地形・防災" },
+  { id: "elderly_pct", label: "高齢化率", desc: "65歳以上比率(%)（2025推計）", group: "人口・地形・防災" },
+  { id: "elevation", label: "標高", desc: "国土地理院 DEM（m）", group: "人口・地形・防災" },
+  { id: "flood_risk", label: "洪水浸水リスク", desc: "国土地理院 L2ランク（0〜5）", group: "人口・地形・防災" },
+];
+
+const PLANNER_METRIC_OPTIONS: Array<{
+  id: PlannerMetric;
+  label: string;
+  desc: string;
+  group: "経済効果・試算" | "基礎データ";
+}> = [
+  { id: "price_lift_pct", label: "理論地価変化率", desc: "試算による地価上昇率(%)", group: "経済効果・試算" },
+  { id: "area_value_impact", label: "資産価値インパクト", desc: "セル別ストック増加額(億円)", group: "経済効果・試算" },
+  { id: "time_benefit", label: "年間時間短縮便益", desc: "国交省B/C 時間価値基準", group: "経済効果・試算" },
+  { id: "beneficiary_pop", label: "受益人口密度", desc: "短縮エリアの人口密度", group: "経済効果・試算" },
+  { id: "delta_teff", label: "到達時間変化", desc: "試算による短縮分数(ΔT_eff)", group: "経済効果・試算" },
+  { id: "pop_density", label: "人口密度", desc: "2025年推計 人/km²（H30）", group: "基礎データ" },
+  { id: "flood_risk", label: "洪水浸水リスク", desc: "国土地理院 L2ランク（0〜5）", group: "基礎データ" },
+  { id: "elevation", label: "標高", desc: "国土地理院 DEM（m）", group: "基礎データ" },
 ];
 
 function DeckGLOverlay(props: MapboxOverlayProps) {
@@ -76,6 +142,10 @@ interface TransitMapProps {
   mode: AppMode;
   metric: BuyerMetric;
   onMetricChange: (m: BuyerMetric) => void;
+  plannerMetric: PlannerMetric;
+  onPlannerMetricChange: (m: PlannerMetric) => void;
+  hazardOverlay: HazardOverlayState;
+  onHazardOverlayChange: (patch: Partial<HazardOverlayState>) => void;
   buyerSortMode: BuyerSortMode;
   useConstraintScale: boolean;
   cells: ComputedCell[];
@@ -97,6 +167,8 @@ interface TransitMapProps {
   onToggleIsochroneFocus: () => void;
   showRailLines: boolean;
   onToggleRailLines: () => void;
+  showStations: boolean;
+  onToggleStations: () => void;
   isDark: boolean;
   flyTarget: { lat: number; lng: number; zoom?: number; seq: number } | null;
   busDrawingMode: boolean;
@@ -120,6 +192,10 @@ export default function TransitMap({
   mode,
   metric,
   onMetricChange,
+  plannerMetric,
+  onPlannerMetricChange,
+  hazardOverlay,
+  onHazardOverlayChange,
   buyerSortMode,
   useConstraintScale,
   cells,
@@ -141,6 +217,8 @@ export default function TransitMap({
   onToggleIsochroneFocus,
   showRailLines,
   onToggleRailLines,
+  showStations,
+  onToggleStations,
   isDark,
   flyTarget,
   busDrawingMode,
@@ -159,6 +237,21 @@ export default function TransitMap({
   const [lodRes, setLodRes] = React.useState<H3LodRes>(7);
   const [viewBounds, setViewBounds] = React.useState<MapBounds | null>(null);
   const [styleVersion, setStyleVersion] = React.useState<number>(0);
+  const [metricMenuOpen, setMetricMenuOpen] = React.useState(false);
+  const [hazardMenuOpen, setHazardMenuOpen] = React.useState(false);
+  const toolbarRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (!metricMenuOpen && !hazardMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setMetricMenuOpen(false);
+        setHazardMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [metricMenuOpen, hazardMenuOpen]);
 
   const syncViewport = React.useCallback(
     (forceBounds = false) => {
@@ -308,6 +401,71 @@ export default function TransitMap({
     [isDark]
   );
 
+  const highlightedLineId = mode === "planner" ? selectedLineId : buyerLineId;
+
+  // Deduplicated station points & metadata for native MapLibre circle + label layers
+  const stationsGeoJson = React.useMemo(() => {
+    if (!showStations || lines.length === 0) return EMPTY_POINT_FC;
+    const defaultAccent = isDark ? "#38BDF8" : "#1E3A5F";
+    const byKey = new globalThis.Map<
+      string,
+      {
+        name: string;
+        lat: number;
+        lng: number;
+        lineCount: number;
+        isHighlighted: boolean;
+        highlightColor: string;
+      }
+    >();
+
+    for (const l of lines) {
+      const lineIsHighlighted = Boolean(highlightedLineId && l.id === highlightedLineId);
+      const rawRgb = hexToRgb(l.color);
+      const adjRgb = isDark ? ensureDarkVisibleRgb(rawRgb) : rawRgb;
+      const adjHex = `rgb(${adjRgb[0]}, ${adjRgb[1]}, ${adjRgb[2]})`;
+
+      for (const s of l.stations ?? []) {
+        const key = `${s.name}:${s.lat.toFixed(3)}:${s.lng.toFixed(3)}`;
+        const existing = byKey.get(key);
+        if (existing) {
+          existing.lineCount += 1;
+          if (lineIsHighlighted) {
+            existing.isHighlighted = true;
+            existing.highlightColor = adjHex;
+          }
+        } else {
+          byKey.set(key, {
+            name: s.name,
+            lat: s.lat,
+            lng: s.lng,
+            lineCount: 1,
+            isHighlighted: lineIsHighlighted,
+            highlightColor: lineIsHighlighted ? adjHex : defaultAccent,
+          });
+        }
+      }
+    }
+
+    const features = Array.from(byKey.values()).map((st) => ({
+      type: "Feature" as const,
+      geometry: {
+        type: "Point" as const,
+        coordinates: [st.lng, st.lat] as [number, number],
+      },
+      properties: {
+        name: st.name,
+        lineCount: st.lineCount,
+        isHub: st.lineCount >= 2,
+        isHighlighted: st.isHighlighted,
+        highlightColor: st.highlightColor,
+        sortKey: st.isHighlighted ? 0 : st.lineCount >= 3 ? 1 : st.lineCount === 2 ? 2 : 3,
+      },
+    }));
+
+    return { type: "FeatureCollection" as const, features };
+  }, [lines, showStations, highlightedLineId, isDark]);
+
   // Check if MapLibre layer `isochrones-halo` is mounted before referencing `beforeId`
   const beforeIsoId = React.useMemo(() => {
     void styleVersion;
@@ -371,7 +529,7 @@ export default function TransitMap({
             return getTimelineTeffDeltaColor(d.timeline_teff_delta_min ?? 0, isDark);
           }
           if (mode === "planner") {
-            return getSimulationLiftColor(d.price_lift_pct, d.is_affected, isDark);
+            return getPlannerMetricColor(d, plannerMetric, isDark);
           }
           const matched = d.is_matched !== false;
           if (useConstraintScale) {
@@ -399,6 +557,11 @@ export default function TransitMap({
           }
           if (metric === "t_eff") return getTeffColor(d.t_eff_adj, isDark, alphaScale, matched);
           if (metric === "land_price") return getLandPriceColor(d.land_price, isDark, alphaScale, matched);
+          if (metric === "pop_density") return getPopDensityColor(d.pop_d ?? 0, isDark, alphaScale, matched);
+          if (metric === "pop_change_2040") return getPopChangeColor(d.pop_chg40 ?? 0, isDark, alphaScale, matched);
+          if (metric === "elderly_pct") return getElderlyPctColor(d.old_pct ?? 0, isDark, alphaScale, matched);
+          if (metric === "elevation") return getElevationColor(d.elev, isDark, alphaScale, matched);
+          if (metric === "flood_risk") return getFloodRiskColor(d.flood, isDark, alphaScale, matched);
           return getUndervaluedColor(d.undervalued_score_adj, isDark, alphaScale, matched);
         },
         getLineColor: (d) => {
@@ -469,6 +632,7 @@ export default function TransitMap({
           getElevation: [
             mode,
             metric,
+            plannerMetric,
             extruded3D,
             selectedH3,
             lodCells,
@@ -481,8 +645,7 @@ export default function TransitMap({
       })
     );
 
-    // 2. Railway Corridor Polylines (all 124 lines; highlighted line rendered on top)
-    const highlightedLineId = mode === "planner" ? selectedLineId : buyerLineId;
+    // 2. Railway Corridor Polylines (all 124 lines; casing halo + thicker lines, highlighted on top)
     if (showRailLines || mode === "planner" || Boolean(buyerLineId)) {
       const sortedLines = highlightedLineId
         ? [...lines].sort((a, b) =>
@@ -491,11 +654,46 @@ export default function TransitMap({
         : lines;
       result.push(
         new PathLayer<TransitLine>({
+          id: "rail-lines-casing",
+          ...beforeOpt,
+          data: sortedLines,
+          pickable: false,
+          widthUnits: "pixels",
+          capRounded: true,
+          jointRounded: true,
+          getPath: (d) => d.coordinates,
+          getColor: (d) => {
+            if (highlightedLineId) {
+              if (d.id === highlightedLineId) {
+                return isDark ? [11, 17, 32, 235] : [255, 255, 255, 235];
+              }
+              return isDark ? [11, 17, 32, 90] : [255, 255, 255, 110];
+            }
+            if (d.is_featured !== false) {
+              return isDark ? [11, 17, 32, 215] : [255, 255, 255, 215];
+            }
+            return isDark ? [11, 17, 32, 150] : [255, 255, 255, 160];
+          },
+          getWidth: (d) => {
+            if (highlightedLineId) {
+              if (d.id === highlightedLineId) return 7.5;
+              return d.is_featured !== false ? 3.0 : 2.2;
+            }
+            return d.is_featured !== false ? 4.6 : 3.4;
+          },
+          updateTriggers: {
+            getColor: [mode, selectedLineId, buyerLineId, isDark],
+            getWidth: [mode, selectedLineId, buyerLineId],
+          },
+        }),
+        new PathLayer<TransitLine>({
           id: "rail-lines-layer",
           ...beforeOpt,
           data: sortedLines,
           pickable: false,
           widthUnits: "pixels",
+          capRounded: true,
+          jointRounded: true,
           getPath: (d) => d.coordinates,
           getColor: (d) => {
             const rawRgb = hexToRgb(d.color);
@@ -503,19 +701,19 @@ export default function TransitMap({
             if (highlightedLineId) {
               return d.id === highlightedLineId
                 ? [rgb[0], rgb[1], rgb[2], 255]
-                : [rawRgb[0], rawRgb[1], rawRgb[2], isDark ? 65 : 50];
+                : [rawRgb[0], rawRgb[1], rawRgb[2], isDark ? 85 : 70];
             }
             if (d.is_featured !== false) {
-              return [rgb[0], rgb[1], rgb[2], isDark ? 175 : 145];
+              return [rgb[0], rgb[1], rgb[2], isDark ? 240 : 225];
             }
-            return [rawRgb[0], rawRgb[1], rawRgb[2], isDark ? 95 : 80];
+            return [rawRgb[0], rawRgb[1], rawRgb[2], isDark ? 180 : 165];
           },
           getWidth: (d) => {
             if (highlightedLineId) {
-              if (d.id === highlightedLineId) return 4;
-              return d.is_featured !== false ? 1.2 : 0.85;
+              if (d.id === highlightedLineId) return 5.0;
+              return d.is_featured !== false ? 1.8 : 1.2;
             }
-            return d.is_featured !== false ? 1.5 : 1.0;
+            return d.is_featured !== false ? 2.6 : 1.8;
           },
           updateTriggers: {
             getColor: [mode, selectedLineId, buyerLineId, isDark],
@@ -662,6 +860,7 @@ export default function TransitMap({
     buyerSortMode,
     draftBusStops,
     extruded3D,
+    highlightedLineId,
     hoveredH3,
     isDark,
     isochroneFocus,
@@ -671,6 +870,7 @@ export default function TransitMap({
     metric,
     mode,
     onSelectCell,
+    plannerMetric,
     selectedH3,
     selectedLineId,
     showRailLines,
@@ -763,6 +963,156 @@ export default function TransitMap({
           />
         </Source>
 
+        {/* Official GSI Hazard Map Raster Overlays (mounted only when toggled ON) */}
+        {hazardOverlay.flood && (
+          <Source
+            id="gsi-flood-src"
+            type="raster"
+            tiles={["https://disaportaldata.gsi.go.jp/raster/01_flood_l2_shinsuishin_data/{z}/{x}/{y}.png"]}
+            tileSize={256}
+            attribution="国土地理院 ハザードマップポータルサイト"
+          >
+            <Layer
+              id="gsi-flood-layer"
+              type="raster"
+              beforeId={beforeIsoId}
+              paint={{ "raster-opacity": hazardOverlay.opacity }}
+            />
+          </Source>
+        )}
+        {hazardOverlay.hightide && (
+          <Source
+            id="gsi-hightide-src"
+            type="raster"
+            tiles={["https://disaportaldata.gsi.go.jp/raster/03_hightide_l2_shinsuishin_data/{z}/{x}/{y}.png"]}
+            tileSize={256}
+            attribution="国土地理院 ハザードマップポータルサイト"
+          >
+            <Layer
+              id="gsi-hightide-layer"
+              type="raster"
+              beforeId={beforeIsoId}
+              paint={{ "raster-opacity": hazardOverlay.opacity }}
+            />
+          </Source>
+        )}
+        {hazardOverlay.landslide && (
+          <Source
+            id="gsi-landslide-src"
+            type="raster"
+            tiles={["https://disaportaldata.gsi.go.jp/raster/05_kyukeishakeikaikuiki/{z}/{x}/{y}.png"]}
+            tileSize={256}
+            attribution="国土地理院 ハザードマップポータルサイト"
+          >
+            <Layer
+              id="gsi-landslide-layer"
+              type="raster"
+              beforeId={beforeIsoId}
+              paint={{ "raster-opacity": hazardOverlay.opacity }}
+            />
+          </Source>
+        )}
+
+        {/* Native MapLibre Station Dots & Labels Layer */}
+        <Source id="stations-src" type="geojson" data={stationsGeoJson}>
+          <Layer
+            id="stations-dot-local"
+            type="circle"
+            minzoom={11.2}
+            filter={[
+              "all",
+              ["!=", ["get", "isHub"], true],
+              ["!=", ["get", "isHighlighted"], true],
+            ]}
+            paint={{
+              "circle-radius": [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                11.2,
+                2.4,
+                14,
+                4.2,
+              ],
+              "circle-color": isDark ? "#0F172A" : "#FFFFFF",
+              "circle-stroke-color": isDark ? "#94A3B8" : "#334155",
+              "circle-stroke-width": 1.4,
+              "circle-opacity": highlightedLineId ? 0.55 : 0.92,
+            }}
+          />
+          <Layer
+            id="stations-dot-major"
+            type="circle"
+            minzoom={9.2}
+            filter={[
+              "any",
+              ["==", ["get", "isHub"], true],
+              ["==", ["get", "isHighlighted"], true],
+            ]}
+            paint={{
+              "circle-radius": [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                9.5,
+                3.0,
+                12,
+                4.4,
+                14,
+                5.6,
+              ],
+              "circle-color": isDark ? "#0F172A" : "#FFFFFF",
+              "circle-stroke-color": [
+                "case",
+                ["==", ["get", "isHighlighted"], true],
+                ["get", "highlightColor"],
+                isDark ? "#38BDF8" : "#1E3A5F",
+              ],
+              "circle-stroke-width": [
+                "case",
+                ["==", ["get", "isHighlighted"], true],
+                2.2,
+                1.8,
+              ],
+              "circle-opacity": 0.98,
+            }}
+          />
+          <Layer
+            id="stations-label"
+            type="symbol"
+            minzoom={10.2}
+            layout={{
+              "text-field": ["get", "name"],
+              "text-font": CJK_FONT_STACK,
+              "symbol-sort-key": ["get", "sortKey"],
+              "text-size": [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                10.5,
+                9.8,
+                13,
+                11.4,
+              ],
+              "text-offset": [0, 0.85],
+              "text-anchor": "top",
+              "text-allow-overlap": false,
+              "text-padding": 4,
+            }}
+            paint={{
+              "text-color": [
+                "case",
+                ["==", ["get", "isHighlighted"], true],
+                isDark ? "#F8FAFC" : "#0F172A",
+                isDark ? "#E2E8F0" : "#1E293B",
+              ],
+              "text-halo-color": isDark ? "#0B1120" : "#FFFFFF",
+              "text-halo-width": 2.2,
+              "text-halo-blur": 0.3,
+            }}
+          />
+        </Source>
+
         <DeckGLOverlay layers={layers} />
         <NavigationControl
           position="bottom-right"
@@ -801,36 +1151,188 @@ export default function TransitMap({
         ))}
       </Map>
 
-      {/* Top-Right Compact Single-Row Layer Toggle Toolbar */}
-      <div className="absolute top-2 right-2 sm:top-3 sm:right-3 z-20 flex flex-nowrap items-center gap-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] p-0.5 sm:p-1 overflow-x-auto max-w-[calc(100%-16px)]">
-        {mode === "buyer" && (
-          <>
-            {[
-              { id: "undervalued_score" as const, label: "穴場", icon: TrendingDown },
-              { id: "t_eff" as const, label: "時間", icon: Clock },
-              { id: "land_price" as const, label: "地価", icon: Landmark },
-            ].map((item) => {
-              const Icon = item.icon;
-              const active = !useConstraintScale && metric === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onMetricChange(item.id)}
-                  className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-medium transition-colors ${
-                    active
-                      ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  <span className="hidden xl:inline">{item.label}</span>
-                </button>
-              );
-            })}
-            <span className="mx-0.5 h-4 w-px shrink-0 bg-[var(--border-hairline)]" />
-          </>
-        )}
+      {/* Top-Right Compact Layer Toggle Toolbar with Metric Selector & Hazard Popover */}
+      <div ref={toolbarRef} className="absolute top-2 right-2 sm:top-3 sm:right-3 z-20 flex max-w-[calc(100%-16px)] flex-nowrap items-center gap-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] p-0.5 sm:p-1">
+        {/* Metric selector dropdown */}
+        <div className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setMetricMenuOpen((v) => !v);
+              setHazardMenuOpen(false);
+            }}
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-medium transition-colors ${
+              metricMenuOpen
+                ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                : "border border-[var(--border-strong)] bg-[var(--bg-muted)] text-[var(--accent)]"
+            }`}
+            title="地図の色分け指標を選択"
+          >
+            <Layers className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span className="max-w-[96px] truncate">
+              {mode === "planner"
+                ? PLANNER_METRIC_OPTIONS.find((o) => o.id === plannerMetric)?.label ?? "指標"
+                : useConstraintScale
+                ? buyerSortMode === "fastest"
+                  ? "条件内時間"
+                  : buyerSortMode === "undervalued"
+                  ? "条件内割安"
+                  : "条件内地価"
+                : BUYER_METRIC_OPTIONS.find((o) => o.id === metric)?.label ?? "指標"}
+            </span>
+            <ChevronDown className="h-3 w-3 opacity-80" strokeWidth={1.75} />
+          </button>
+
+          {metricMenuOpen && (
+            <div className="fixed left-2.5 right-2.5 top-[132px] sm:absolute sm:left-auto sm:right-0 sm:top-[36px] z-40 sm:w-[244px] rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 space-y-2">
+              {mode === "buyer" ? (
+                <>
+                  {(["価値・交通", "人口・地形・防災"] as const).map((grp) => (
+                    <div key={grp} className="space-y-0.5">
+                      <div className="px-1.5 text-[9px] font-semibold uppercase tracking-wide text-[var(--text-faint)]">
+                        {grp}
+                      </div>
+                      {BUYER_METRIC_OPTIONS.filter((o) => o.group === grp).map((opt) => {
+                        const active = !useConstraintScale && metric === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              onMetricChange(opt.id);
+                              setMetricMenuOpen(false);
+                            }}
+                            className={`flex w-full items-start justify-between gap-2 rounded-sm px-2 py-1.5 text-left transition-colors ${
+                              active
+                                ? "bg-[var(--bg-selected)] text-[var(--accent)]"
+                                : "hover:bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                            }`}
+                          >
+                            <div>
+                              <div className="text-[11px] font-semibold">{opt.label}</div>
+                              <div className="text-[9px] text-[var(--text-muted)]">{opt.desc}</div>
+                            </div>
+                            {active && <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <>
+                  {(["経済効果・試算", "基礎データ"] as const).map((grp) => (
+                    <div key={grp} className="space-y-0.5">
+                      <div className="px-1.5 text-[9px] font-semibold uppercase tracking-wide text-[var(--text-faint)]">
+                        {grp}
+                      </div>
+                      {PLANNER_METRIC_OPTIONS.filter((o) => o.group === grp).map((opt) => {
+                        const active = plannerMetric === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              onPlannerMetricChange(opt.id);
+                              setMetricMenuOpen(false);
+                            }}
+                            className={`flex w-full items-start justify-between gap-2 rounded-sm px-2 py-1.5 text-left transition-colors ${
+                              active
+                                ? "bg-[var(--bg-selected)] text-[var(--accent)]"
+                                : "hover:bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                            }`}
+                          >
+                            <div>
+                              <div className="text-[11px] font-semibold">{opt.label}</div>
+                              <div className="text-[9px] text-[var(--text-muted)]">{opt.desc}</div>
+                            </div>
+                            {active && <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Official GSI Hazard Overlay popover */}
+        <div className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setHazardMenuOpen((v) => !v);
+              setMetricMenuOpen(false);
+            }}
+            title="国土地理院 重ねるハザードマップ"
+            className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-medium transition-colors ${
+              hazardOverlay.flood || hazardOverlay.hightide || hazardOverlay.landslide
+                ? "border border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)]"
+                : hazardMenuOpen
+                ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                : "border border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
+            }`}
+          >
+            <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.75} />
+            防災
+          </button>
+
+          {hazardMenuOpen && (
+            <div className="fixed left-2.5 right-2.5 top-[132px] sm:absolute sm:left-auto sm:right-0 sm:top-[36px] z-40 sm:w-[228px] rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 space-y-2">
+              <div className="text-[10px] font-semibold text-[var(--text-secondary)]">
+                重ねるハザードマップ（国土地理院）
+              </div>
+              <div className="space-y-1 text-[11px] text-[var(--text-secondary)]">
+                <label className="flex cursor-pointer items-center justify-between rounded-sm px-1.5 py-1 hover:bg-[var(--bg-subtle)]">
+                  <span>洪水浸水想定（L2最大規模）</span>
+                  <input
+                    type="checkbox"
+                    checked={hazardOverlay.flood}
+                    onChange={(e) => onHazardOverlayChange({ flood: e.target.checked })}
+                    className="accent-[var(--accent)]"
+                  />
+                </label>
+                <label className="flex cursor-pointer items-center justify-between rounded-sm px-1.5 py-1 hover:bg-[var(--bg-subtle)]">
+                  <span>高潮浸水想定（L2最大規模）</span>
+                  <input
+                    type="checkbox"
+                    checked={hazardOverlay.hightide}
+                    onChange={(e) => onHazardOverlayChange({ hightide: e.target.checked })}
+                    className="accent-[var(--accent)]"
+                  />
+                </label>
+                <label className="flex cursor-pointer items-center justify-between rounded-sm px-1.5 py-1 hover:bg-[var(--bg-subtle)]">
+                  <span>急傾斜地崩壊警戒区域</span>
+                  <input
+                    type="checkbox"
+                    checked={hazardOverlay.landslide}
+                    onChange={(e) => onHazardOverlayChange({ landslide: e.target.checked })}
+                    className="accent-[var(--accent)]"
+                  />
+                </label>
+              </div>
+              <div className="border-t border-[var(--border-hairline)] pt-2 space-y-1">
+                <div className="flex justify-between text-[10px] tabular-nums text-[var(--text-muted)]">
+                  <span>重ね合わせ濃度</span>
+                  <span>{Math.round(hazardOverlay.opacity * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.2}
+                  max={0.95}
+                  step={0.05}
+                  value={hazardOverlay.opacity}
+                  onChange={(e) => onHazardOverlayChange({ opacity: Number(e.target.value) })}
+                  className="app-slider w-full"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        <span className="mx-0.5 h-4 w-px shrink-0 bg-[var(--border-hairline)]" />
         <button
           type="button"
           onClick={onToggleIsochrones}
@@ -871,6 +1373,19 @@ export default function TransitMap({
         >
           <Route className="h-3.5 w-3.5" strokeWidth={1.75} />
           路線
+        </button>
+        <button
+          type="button"
+          onClick={onToggleStations}
+          title="駅の位置・駅名を表示"
+          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-medium transition-colors ${
+            showStations
+              ? "border border-[var(--border-strong)] bg-[var(--bg-muted)] text-[var(--accent)]"
+              : "border border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
+          }`}
+        >
+          <TrainFront className="h-3.5 w-3.5" strokeWidth={1.75} />
+          駅
         </button>
         <button
           type="button"
@@ -1025,6 +1540,55 @@ export default function TransitMap({
                   </span>
                 )}
               </div>
+              {mode === "buyer" &&
+                (metric === "pop_density" ||
+                  metric === "pop_change_2040" ||
+                  metric === "elderly_pct" ||
+                  metric === "elevation" ||
+                  metric === "flood_risk") && (
+                  <div className="flex justify-between gap-2 border-t border-[var(--border-hairline)] pt-1">
+                    <span className="flex items-center gap-1 text-[var(--text-muted)]">
+                      {metric === "elevation" ? (
+                        <Mountain className="h-2.5 w-2.5" strokeWidth={1.75} />
+                      ) : metric === "flood_risk" ? (
+                        <ShieldAlert className="h-2.5 w-2.5" strokeWidth={1.75} />
+                      ) : (
+                        <Users className="h-2.5 w-2.5" strokeWidth={1.75} />
+                      )}
+                      {BUYER_METRIC_OPTIONS.find((o) => o.id === metric)?.label}
+                    </span>
+                    <span className="font-semibold text-[var(--accent)]">
+                      {metric === "pop_density"
+                        ? `${(c.pop_d ?? 0).toLocaleString("ja-JP")}人/km²`
+                        : metric === "pop_change_2040"
+                        ? `${(c.pop_chg40 ?? 0) >= 0 ? "+" : ""}${(c.pop_chg40 ?? 0).toFixed(1)}%`
+                        : metric === "elderly_pct"
+                        ? `${(c.old_pct ?? 0).toFixed(1)}%`
+                        : metric === "elevation"
+                        ? c.elev !== null && c.elev !== undefined
+                          ? `${c.elev.toFixed(1)}m`
+                          : "—"
+                        : FLOOD_RANK_LABELS[Math.max(0, Math.min(5, Math.round(c.flood ?? 0)))]}
+                    </span>
+                  </div>
+                )}
+              {mode === "planner" && c.is_affected && plannerMetric === "time_benefit" && (
+                <div className="flex justify-between gap-2 border-t border-[var(--border-hairline)] pt-1">
+                  <span className="text-[var(--text-muted)]">年間便益</span>
+                  <span className="font-semibold text-[var(--pos-text)]">
+                    {(c.annual_time_benefit_man_jpy ?? 0).toLocaleString("ja-JP", { maximumFractionDigits: 0 })}万円/年
+                  </span>
+                </div>
+              )}
+              {mode === "planner" && c.is_affected && plannerMetric === "area_value_impact" && (
+                <div className="flex justify-between gap-2 border-t border-[var(--border-hairline)] pt-1">
+                  <span className="text-[var(--text-muted)]">価値増減</span>
+                  <span className="font-semibold text-[var(--pos-text)]">
+                    {(c.area_value_impact_oku_jpy ?? 0) >= 0 ? "+" : ""}
+                    {(c.area_value_impact_oku_jpy ?? 0).toFixed(1)}億円
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         );

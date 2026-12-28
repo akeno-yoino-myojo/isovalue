@@ -356,3 +356,41 @@ test("runPlannerSimulation supports proportional targetSpeedKmh and universal st
   assert.equal(cC.intervention_type, "express");
   assert.equal(summary.affectedCellCount, 3);
 });
+
+test("runPlannerSimulation computes transparent economic KPIs (beneficiaryPop, timeBenefit, taxRevenue)", () => {
+  const cell = makeCell({
+    h3_index: "882f5a304ffffff",
+    nearest_station: "テスト駅A",
+    line_ids: ["line_a"],
+    pop: 10_000,
+    work_pct: 65,
+    t_wait: 5,
+    t_ride: 20,
+    t_eff: 45,
+    t_eff_adj: 45,
+    theoretical_price_adj: 500_000,
+  });
+
+  // Increase frequency from 12 to 24 trains/hr => deltaWait = 30/24 - 30/12 = -1.25 min
+  const summary = runPlannerSimulation({
+    cells: [cell],
+    regression: { alpha: 14, beta: -0.025, r2: 0.7 },
+    line: mockLine,
+    timeslot: "morning",
+    newFreq: 24,
+    deltaRideMin: 0,
+  });
+
+  assert.equal(summary.beneficiaryPop, 10_000);
+  // workingPop=6500 * 0.55 = 3575 commuters * 2 * 240 * 1.2 * 40 yen/min ≈ 82.37M yen ≈ 0.8 oku/yr
+  assert.ok(summary.annualTimeBenefitOkuJpy > 0, `Expected > 0, got ${summary.annualTimeBenefitOkuJpy}`);
+  assert.ok(summary.totalValueImpactOkuJpy > 0, `Expected > 0, got ${summary.totalValueImpactOkuJpy}`);
+  const expectedTax = Number((summary.totalValueImpactOkuJpy * 0.7 * 0.014).toFixed(2));
+  assert.ok(
+    Math.abs(summary.annualTaxRevenueOkuJpy - expectedTax) <= 0.02,
+    `Expected tax ~${expectedTax}, got ${summary.annualTaxRevenueOkuJpy}`
+  );
+  const simCell = summary.simulatedCells[0];
+  assert.ok((simCell.annual_time_benefit_man_jpy ?? 0) > 0);
+  assert.ok((simCell.area_value_impact_oku_jpy ?? 0) > 0);
+});

@@ -153,6 +153,17 @@ export function aggregateCellsToRes7(
     let sumDeltaRide = 0;
     let sumLift = 0;
     let sumValueDelta = 0;
+    let sumAreaImpactOku = 0;
+    let sumTimeBenefitMan = 0;
+    let sumPop = 0;
+    let sumPopD = 0;
+    let sumPopChg = 0;
+    let sumWorkPct = 0;
+    let sumOldPct = 0;
+    let sumElev = 0;
+    let popCnt = 0;
+    let elevCnt = 0;
+    let maxFlood = 0;
     let sumTlPrice = 0;
     let sumTlTeff = 0;
     let hasTlPrice = false;
@@ -188,6 +199,21 @@ export function aggregateCellsToRes7(
         if (lineIds.length < 4 && !lineIds.includes(lid)) lineIds.push(lid);
       }
       sumValueDelta += c.estimated_land_value_delta_jpy;
+      sumAreaImpactOku += c.area_value_impact_oku_jpy ?? 0;
+      sumTimeBenefitMan += c.annual_time_benefit_man_jpy ?? 0;
+      if (c.pop !== undefined) {
+        sumPop += c.pop;
+        sumPopD += c.pop_d ?? 0;
+        sumPopChg += c.pop_chg40 ?? 0;
+        sumWorkPct += c.work_pct ?? 0;
+        sumOldPct += c.old_pct ?? 0;
+        popCnt += 1;
+      }
+      if (c.elev !== undefined && c.elev !== null) {
+        sumElev += c.elev;
+        elevCnt += 1;
+      }
+      if ((c.flood ?? 0) > maxFlood) maxFlood = c.flood ?? 0;
     }
 
     for (let i = 0; i < sn; i += 1) {
@@ -305,6 +331,16 @@ export function aggregateCellsToRes7(
       price_lift_pct: round1(sumLift / sn),
       theoretical_price_sim: theoSim,
       estimated_land_value_delta_jpy: sumValueDelta,
+      area_value_impact_oku_jpy: Number(sumAreaImpactOku.toFixed(2)),
+      annual_time_benefit_man_jpy: Number(sumTimeBenefitMan.toFixed(1)),
+      pop: popCnt > 0 ? Math.round(sumPop) : undefined,
+      pop_d: popCnt > 0 ? Math.round(sumPopD / popCnt) : undefined,
+      pop_chg40: popCnt > 0 ? round1(sumPopChg / popCnt) : undefined,
+      work_pct: popCnt > 0 ? round1(sumWorkPct / popCnt) : undefined,
+      old_pct: popCnt > 0 ? round1(sumOldPct / popCnt) : undefined,
+      elev: elevCnt > 0 ? round1(sumElev / elevCnt) : null,
+      flood: maxFlood,
+      station_ridership: grp.find((g) => g.nearest_station === modalStation)?.station_ridership,
       timeline_price_delta_pct: hasTlPrice ? round1(sumTlPrice / sn) : undefined,
       timeline_teff_delta_min: hasTlTeff ? round1(sumTlTeff / sn) : undefined,
       is_matched: anyMatched,
@@ -421,6 +457,15 @@ export function refineViewportCellsToRes9(
         undervalued_score: score9,
         undervalued_score_adj: score9,
         estimated_land_value_delta_jpy: c.estimated_land_value_delta_jpy / children.length,
+        area_value_impact_oku_jpy:
+          c.area_value_impact_oku_jpy !== undefined
+            ? c.area_value_impact_oku_jpy / children.length
+            : undefined,
+        annual_time_benefit_man_jpy:
+          c.annual_time_benefit_man_jpy !== undefined
+            ? c.annual_time_benefit_man_jpy / children.length
+            : undefined,
+        pop: c.pop !== undefined ? Math.round(c.pop / children.length) : undefined,
         address: c.address ?? null,
         land_use: c.land_use,
         crosses_river: crossesRiver9,
