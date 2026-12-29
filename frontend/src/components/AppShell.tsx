@@ -65,6 +65,7 @@ import type {
 } from "@/lib/dataProvider/types";
 import type { H3LodRes } from "@/lib/h3Lod";
 import { reverseGeocodeGsi } from "@/lib/reverseGeocode";
+import { useLocale } from "@/lib/i18n";
 import { combineMultiDestGrids, combineMultiDestTimelines } from "@/lib/multiDest";
 import { buildSmoothIsochrones } from "@/lib/transitRouter";
 import AnalyticsDrawer from "./AnalyticsDrawer";
@@ -88,6 +89,7 @@ const TransitMap = dynamic(() => import("./TransitMap"), {
 const BUS_COLORS = ["#0F766E", "#B45309", "#1E3A5F", "#9F1239"];
 
 export default function AppShell() {
+  const { t } = useLocale();
   const [mode, setMode] = React.useState<AppMode>("buyer");
   const [buyerPanelTab, setBuyerPanelTab] = React.useState<"explore" | "detail">("explore");
   const [plannerPanelTab, setPlannerPanelTab] = React.useState<"rail" | "bus" | "detail">("rail");
@@ -1573,20 +1575,20 @@ export default function AppShell() {
         className="lg:hidden flex h-[52px] shrink-0 items-center border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)]"
       >
         {[
-          { id: "map" as const, label: "地図", icon: MapIcon },
+          { id: "map" as const, label: t("地図", "Map"), icon: MapIcon },
           {
             id: "controls" as const,
-            label: mode === "buyer" ? "探索" : "試算",
+            label: mode === "buyer" ? t("探索", "Filter") : t("試算", "Sim"),
             icon: SlidersHorizontal,
             badge: mode === "buyer" ? matchedBuyerCells.length : undefined,
           },
           {
             id: "detail" as const,
-            label: "詳細",
+            label: t("詳細", "Detail"),
             icon: MapPin,
             dot: Boolean(selectedCell),
           },
-          { id: "charts" as const, label: "グラフ", icon: BarChart3 },
+          { id: "charts" as const, label: t("グラフ", "Charts"), icon: BarChart3 },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = mobileSheet === tab.id;
@@ -1624,7 +1626,7 @@ export default function AppShell() {
           className="relative flex h-full flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
         >
           <HelpCircle className="h-4 w-4" strokeWidth={1.75} />
-          <span>ヘルプ</span>
+          <span>{t("ヘルプ", "Help")}</span>
         </Link>
       </nav>
 

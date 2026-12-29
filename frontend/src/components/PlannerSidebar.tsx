@@ -36,6 +36,7 @@ import {
   WORKDAYS_PER_YEAR,
 } from "@/lib/calc";
 import { formatOkuYen } from "@/lib/colors";
+import { useLocale } from "@/lib/i18n";
 import { formatHourHHMM, getEffectiveFreqForHour } from "@/lib/timeProfile";
 import LineSearchCombobox from "./LineSearchCombobox";
 import type {
@@ -144,6 +145,7 @@ export default function PlannerSidebar({
   onAddSampleBusRoute,
   isDark,
 }: PlannerSidebarProps) {
+  const { t } = useLocale();
   const activeLine = lines.find((l) => l.id === selectedLineId) ?? lines[0];
   const oldFreq = activeLine
     ? getEffectiveFreqForHour(activeLine.freq_morning, activeLine.freq_daytime, departureHour)
@@ -723,10 +725,13 @@ export default function PlannerSidebar({
         <section className="p-3.5 space-y-2.5">
           <div className="flex items-center justify-between text-[10px]">
             <span className="font-semibold text-[var(--text-secondary)]">
-              経済効果サマリー（クリックで地図切替）
+              {t("経済効果サマリー（クリックで地図切替）", "Economic Impact KPIs (click to map)")}
             </span>
             <span className="tabular-nums text-[var(--text-faint)]">
-              影響 {simulation.affectedCellCount}件 / 平均{simulation.avgDeltaTeff > 0 ? "+" : ""}{simulation.avgDeltaTeff.toFixed(1)}分
+              {t(
+                `影響 ${simulation.affectedCellCount}件 / 平均${simulation.avgDeltaTeff > 0 ? "+" : ""}${simulation.avgDeltaTeff.toFixed(1)}分`,
+                `${simulation.affectedCellCount} cells / avg ${simulation.avgDeltaTeff > 0 ? "+" : ""}${simulation.avgDeltaTeff.toFixed(1)}m`
+              )}
             </span>
           </div>
 
@@ -742,7 +747,9 @@ export default function PlannerSidebar({
                   : "border-[var(--neg-border)] bg-[var(--neg-bg)] hover:border-[var(--accent)]"
               }`}
             >
-              <div className="text-[9px] text-[var(--text-secondary)]">沿線資産価値インパクト</div>
+              <div className="text-[9px] text-[var(--text-secondary)]">
+                {t("沿線資産価値インパクト", "Asset Value Impact")}
+              </div>
               <div
                 className={`mt-0.5 text-sm font-bold leading-tight ${
                   isPositive ? "text-[var(--pos-text)]" : "text-[var(--neg-text)]"
@@ -751,7 +758,7 @@ export default function PlannerSidebar({
                 {formatOkuYen(simulation.totalValueImpactOkuJpy)}
               </div>
               <div className="mt-0.5 text-[9px] text-[var(--text-muted)]">
-                地価上昇ストック総額
+                {t("地価上昇ストック総額", "Total land value stock Δ")}
               </div>
             </button>
 
@@ -764,7 +771,9 @@ export default function PlannerSidebar({
                   : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)]"
               }`}
             >
-              <div className="text-[9px] text-[var(--text-muted)]">年間時間短縮便益</div>
+              <div className="text-[9px] text-[var(--text-muted)]">
+                {t("年間時間短縮便益", "Annual Time Benefit")}
+              </div>
               <div
                 className={`mt-0.5 text-sm font-bold leading-tight ${
                   simulation.annualTimeBenefitOkuJpy >= 0
@@ -774,15 +783,19 @@ export default function PlannerSidebar({
               >
                 {simulation.annualTimeBenefitOkuJpy >= 0 ? "+" : ""}
                 {simulation.annualTimeBenefitOkuJpy.toFixed(1)}
-                <span className="ml-0.5 text-[9px] font-normal text-[var(--text-muted)]">億/年</span>
+                <span className="ml-0.5 text-[9px] font-normal text-[var(--text-muted)]">
+                  {t("億/年", "×100M¥/yr")}
+                </span>
               </div>
               <div className="mt-0.5 text-[9px] text-[var(--text-muted)]">
-                国交省B/C 時間価値基準
+                {t("国交省B/C 時間価値基準", "MLIT B/C time value")}
               </div>
             </button>
 
             <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2">
-              <div className="text-[9px] text-[var(--text-muted)]">固定資産税増収推計</div>
+              <div className="text-[9px] text-[var(--text-muted)]">
+                {t("固定資産税増収推計", "Property Tax Upside")}
+              </div>
               <div
                 className={`mt-0.5 text-sm font-bold leading-tight ${
                   simulation.annualTaxRevenueOkuJpy >= 0
@@ -792,10 +805,12 @@ export default function PlannerSidebar({
               >
                 {simulation.annualTaxRevenueOkuJpy >= 0 ? "+" : ""}
                 {simulation.annualTaxRevenueOkuJpy.toFixed(1)}
-                <span className="ml-0.5 text-[9px] font-normal text-[var(--text-muted)]">億/年</span>
+                <span className="ml-0.5 text-[9px] font-normal text-[var(--text-muted)]">
+                  {t("億/年", "×100M¥/yr")}
+                </span>
               </div>
               <div className="mt-0.5 text-[9px] text-[var(--text-muted)]">
-                課税標準70%×税率1.4%
+                {t("課税標準70%×税率1.4%", "70% base × 1.4% rate")}
               </div>
             </div>
 
@@ -810,14 +825,19 @@ export default function PlannerSidebar({
             >
               <div className="flex items-center gap-1 text-[9px] text-[var(--text-muted)]">
                 <Users className="h-2.5 w-2.5" strokeWidth={1.75} />
-                受益人口（短縮域）
+                {t("受益人口（短縮域）", "Beneficiary Pop.")}
               </div>
               <div className="mt-0.5 text-sm font-bold leading-tight text-[var(--text-primary)]">
                 {(simulation.beneficiaryPop / 10_000).toFixed(1)}
-                <span className="ml-0.5 text-[9px] font-normal text-[var(--text-muted)]">万人</span>
+                <span className="ml-0.5 text-[9px] font-normal text-[var(--text-muted)]">
+                  {t("万人", "×10k")}
+                </span>
               </div>
               <div className="mt-0.5 text-[9px] text-[var(--text-muted)]">
-                鉄道{simulation.railAffectedCellCount} / バス{simulation.busAffectedCellCount}セル
+                {t(
+                  `鉄道${simulation.railAffectedCellCount} / バス${simulation.busAffectedCellCount}セル`,
+                  `Rail ${simulation.railAffectedCellCount} / Bus ${simulation.busAffectedCellCount}`
+                )}
               </div>
             </button>
           </div>
@@ -832,7 +852,7 @@ export default function PlannerSidebar({
             >
               <span className="flex items-center gap-1">
                 <Info className="h-3 w-3 text-[var(--accent)]" strokeWidth={1.75} />
-                経済効果の算出根拠・前提条件
+                {t("経済効果の算出根拠・前提条件", "Economic Methodology & Assumptions")}
               </span>
               <ChevronDown
                 className={`h-3.5 w-3.5 text-[var(--text-muted)] transition-transform ${

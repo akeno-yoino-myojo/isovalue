@@ -28,6 +28,7 @@ import {
   Users,
 } from "lucide-react";
 import { findNearestStation } from "@/lib/calc";
+import { useLocale } from "@/lib/i18n";
 import {
   ensureDarkVisibleRgb,
   FLOOD_RANK_LABELS,
@@ -231,6 +232,7 @@ export default function TransitMap({
   onLodResChange,
   resolvedAddresses,
 }: TransitMapProps) {
+  const { t, isEn } = useLocale();
   const mapRef = React.useRef<MapRef | null>(null);
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const [hoverInfo, setHoverInfo] = React.useState<HoverState | null>(null);
@@ -1276,17 +1278,17 @@ export default function TransitMap({
             }`}
           >
             <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.75} />
-            防災
+            {t("防災", "Hazard")}
           </button>
 
           {hazardMenuOpen && (
             <div className="fixed left-2.5 right-2.5 top-[132px] sm:absolute sm:left-auto sm:right-0 sm:top-[36px] z-40 sm:w-[228px] rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 space-y-2">
               <div className="text-[10px] font-semibold text-[var(--text-secondary)]">
-                重ねるハザードマップ（国土地理院）
+                {t("重ねるハザードマップ（国土地理院）", "GSI Hazard Map Overlay")}
               </div>
               <div className="space-y-1 text-[11px] text-[var(--text-secondary)]">
                 <label className="flex cursor-pointer items-center justify-between rounded-sm px-1.5 py-1 hover:bg-[var(--bg-subtle)]">
-                  <span>洪水浸水想定（L2最大規模）</span>
+                  <span>{t("洪水浸水想定（L2最大規模）", "Flood Depth (L2 max)")}</span>
                   <input
                     type="checkbox"
                     checked={hazardOverlay.flood}
@@ -1295,7 +1297,7 @@ export default function TransitMap({
                   />
                 </label>
                 <label className="flex cursor-pointer items-center justify-between rounded-sm px-1.5 py-1 hover:bg-[var(--bg-subtle)]">
-                  <span>高潮浸水想定（L2最大規模）</span>
+                  <span>{t("高潮浸水想定（L2最大規模）", "Storm Surge (L2 max)")}</span>
                   <input
                     type="checkbox"
                     checked={hazardOverlay.hightide}
@@ -1304,7 +1306,7 @@ export default function TransitMap({
                   />
                 </label>
                 <label className="flex cursor-pointer items-center justify-between rounded-sm px-1.5 py-1 hover:bg-[var(--bg-subtle)]">
-                  <span>急傾斜地崩壊警戒区域</span>
+                  <span>{t("急傾斜地崩壊警戒区域", "Steep Slope Landslide")}</span>
                   <input
                     type="checkbox"
                     checked={hazardOverlay.landslide}
@@ -1315,7 +1317,7 @@ export default function TransitMap({
               </div>
               <div className="border-t border-[var(--border-hairline)] pt-2 space-y-1">
                 <div className="flex justify-between text-[10px] tabular-nums text-[var(--text-muted)]">
-                  <span>重ね合わせ濃度</span>
+                  <span>{t("重ね合わせ濃度", "Overlay Opacity")}</span>
                   <span>{Math.round(hazardOverlay.opacity * 100)}%</span>
                 </div>
                 <input
@@ -1344,13 +1346,13 @@ export default function TransitMap({
           }`}
         >
           <Compass className="h-3.5 w-3.5" strokeWidth={1.75} />
-          等時線
+          {t("等時線", "Iso")}
         </button>
         {mode === "buyer" && (
           <button
             type="button"
             onClick={onToggleIsochroneFocus}
-            title="H3メッシュを薄くして等時線を強調"
+            title={t("H3メッシュを薄くして等時線を強調", "Focus isochrones")}
             className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-medium transition-colors ${
               isochroneFocus
                 ? "border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
@@ -1358,13 +1360,13 @@ export default function TransitMap({
             }`}
           >
             <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span className="hidden lg:inline">強調</span>
+            <span className="hidden lg:inline">{t("強調", "Focus")}</span>
           </button>
         )}
         <button
           type="button"
           onClick={onToggleRailLines}
-          title="鉄道路線"
+          title={t("鉄道路線", "Rail Lines")}
           className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-medium transition-colors ${
             showRailLines
               ? "border border-[var(--border-strong)] bg-[var(--bg-muted)] text-[var(--accent)]"
@@ -1372,12 +1374,12 @@ export default function TransitMap({
           }`}
         >
           <Route className="h-3.5 w-3.5" strokeWidth={1.75} />
-          路線
+          {t("路線", "Lines")}
         </button>
         <button
           type="button"
           onClick={onToggleStations}
-          title="駅の位置・駅名を表示"
+          title={t("駅の位置・駅名を表示", "Show Stations & Labels")}
           className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-medium transition-colors ${
             showStations
               ? "border border-[var(--border-strong)] bg-[var(--bg-muted)] text-[var(--accent)]"
@@ -1385,7 +1387,7 @@ export default function TransitMap({
           }`}
         >
           <TrainFront className="h-3.5 w-3.5" strokeWidth={1.75} />
-          駅
+          {t("駅", "Stn")}
         </button>
         <button
           type="button"
@@ -1440,12 +1442,12 @@ export default function TransitMap({
             </div>
             <div className="space-y-1 tabular-nums text-[11px]">
               <div className="flex justify-between gap-2">
-                <span className="text-[var(--text-muted)]">到達時間</span>
+                <span className="text-[var(--text-muted)]">{t("到達時間", "Travel Time")}</span>
                 <span className="font-medium">
                   {mode === "planner" && c.is_affected
                     ? `${c.t_eff_adj.toFixed(1)}→${c.t_eff_sim.toFixed(1)}`
                     : c.t_eff_adj.toFixed(1)}
-                  <span className="ml-0.5 text-[10px] text-[var(--text-faint)]">分</span>
+                  <span className="ml-0.5 text-[10px] text-[var(--text-faint)]">{isEn ? "m" : "分"}</span>
                 </span>
               </div>
               <div>
@@ -1470,10 +1472,10 @@ export default function TransitMap({
                 </div>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[var(--text-muted)]">公示地価</span>
+                <span className="text-[var(--text-muted)]">{t("公示地価", "Land Price")}</span>
                 <span className="font-medium">
                   {formatManYenPerSqm(c.land_price)}
-                  <span className="ml-0.5 text-[10px] text-[var(--text-faint)]">万円/㎡</span>
+                  <span className="ml-0.5 text-[10px] text-[var(--text-faint)]">{t("万円/㎡", "×10k¥/㎡")}</span>
                 </span>
               </div>
               {c.dest_times && c.dest_times.length > 1 && (

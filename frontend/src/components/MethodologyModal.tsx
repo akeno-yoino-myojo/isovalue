@@ -12,6 +12,7 @@ import {
   Sigma,
   X,
 } from "lucide-react";
+import { useLocale } from "@/lib/i18n";
 
 interface MethodologyModalProps {
   open: boolean;
@@ -26,6 +27,7 @@ export default function MethodologyModal({
   dataSourceMode,
   initialTab = "guide",
 }: MethodologyModalProps) {
+  const { t } = useLocale();
   const [tab, setTab] = React.useState<"guide" | "model">(initialTab);
 
   React.useEffect(() => {
@@ -52,7 +54,7 @@ export default function MethodologyModal({
               <Sigma className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.75} />
             )}
             <h2 className="text-sm font-bold text-[var(--text-primary)]">
-              クイックヘルプ・仕様
+              {t("クイックヘルプ・仕様", "Quick Guide & Specifications")}
             </h2>
           </div>
           <button
@@ -77,7 +79,7 @@ export default function MethodologyModal({
             }`}
           >
             <HelpCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span>使い方ガイド</span>
+            <span>{t("使い方ガイド", "Quick Guide")}</span>
           </button>
           <button
             type="button"
@@ -89,7 +91,7 @@ export default function MethodologyModal({
             }`}
           >
             <Sigma className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span>数理モデル・出典</span>
+            <span>{t("数理モデル・出典", "Model & Sources")}</span>
           </button>
         </div>
 
@@ -218,14 +220,14 @@ export default function MethodologyModal({
         {/* Footer CTA */}
         <div className="flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 sm:px-5">
           <span className="hidden text-[11px] text-[var(--text-muted)] sm:inline">
-            操作手順・数理モデル・よくある質問の全文ページ
+            {t("操作手順・数理モデル・よくある質問の全文ページ", "Full guide, formulas, and FAQ")}
           </span>
           <Link
             href="/help"
             onClick={onClose}
             className="ml-auto flex h-8 items-center gap-1.5 whitespace-nowrap rounded border border-[var(--accent)] bg-[var(--accent)] px-3 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
           >
-            <span>詳しい使い方・FAQページを開く</span>
+            <span>{t("詳しい使い方・FAQページを開く", "Open Full Help & FAQ")}</span>
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </Link>
         </div>

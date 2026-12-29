@@ -7,6 +7,7 @@ import {
   Briefcase,
   Check,
   Clock,
+  Globe,
   HelpCircle,
   History,
   Home,
@@ -17,7 +18,6 @@ import {
   Search,
   Share2,
   Sun,
-  TrainFront,
   X,
 } from "lucide-react";
 import {
@@ -27,6 +27,8 @@ import {
   TIME_PRESETS,
 } from "@/lib/timeProfile";
 import { searchStations } from "@/lib/stationSearch";
+import { useLocale } from "@/lib/i18n";
+import IsoValueLogo from "./IsoValueLogo";
 import StationSearchCombobox from "./StationSearchCombobox";
 import type {
   AppMode,
@@ -82,6 +84,7 @@ export default function TopHeader({
   isDark,
   onToggleTheme,
 }: TopHeaderProps) {
+  const { t, locale, toggleLocale } = useLocale();
   const [multiOpen, setMultiOpen] = React.useState(false);
   const [timeOpen, setTimeOpen] = React.useState(false);
   const [addQuery, setAddQuery] = React.useState("");
@@ -128,9 +131,7 @@ export default function TopHeader({
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 lg:h-[50px] lg:flex-nowrap lg:px-3 lg:py-0">
       {/* Row 1 Left: Brand + Mode Switcher */}
       <div className="flex shrink-0 items-center gap-2">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[var(--accent)] text-[var(--accent-fg)]">
-          <TrainFront className="h-4 w-4" strokeWidth={1.75} />
-        </div>
+        <IsoValueLogo className="h-7 w-7 shrink-0" />
         <h1 className="whitespace-nowrap font-sans text-sm font-semibold tracking-tight text-[var(--text-primary)]">
           IsoValue
         </h1>
@@ -148,8 +149,8 @@ export default function TopHeader({
           }`}
         >
           <Home className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span className="hidden sm:inline">物件選び</span>
-          <span className="sm:hidden">物件</span>
+          <span className="hidden sm:inline">{t("物件選び", "Home Search")}</span>
+          <span className="sm:hidden">{t("物件", "Home")}</span>
         </button>
         <button
           type="button"
@@ -161,7 +162,7 @@ export default function TopHeader({
           }`}
         >
           <Briefcase className="h-3.5 w-3.5" strokeWidth={1.75} />
-          事業者
+          {t("事業者", "Planner")}
         </button>
       </div>
 
@@ -184,46 +185,62 @@ export default function TopHeader({
           ) : (
             <Share2 className="h-3.5 w-3.5" strokeWidth={1.75} />
           )}
-          <span className="hidden lg:inline">{copiedShare ? "コピー済" : "共有"}</span>
+          <span className="hidden lg:inline">
+            {copiedShare ? t("コピー済", "Copied") : t("共有", "Share")}
+          </span>
         </button>
 
         {/* Timeline toggle */}
         <button
           type="button"
           onClick={onToggleTimeline}
-          aria-label="タイムライン推移"
+          aria-label={t("タイムライン推移", "Timeline")}
           className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border px-1.5 lg:px-2 text-xs font-medium transition-colors tabular-nums ${
             timelineActive
               ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
               : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
           }`}
-          title="2016〜2026年 タイムライン変遷"
+          title={t("2016〜2026年 タイムライン変遷", "2016–2026 Timeline")}
         >
           <History className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span className="hidden sm:inline">{timelineActive ? `${timelineYear}年` : "推移"}</span>
+          <span className="hidden sm:inline">
+            {timelineActive ? t(`${timelineYear}年`, `${timelineYear}`) : t("推移", "Timeline")}
+          </span>
         </button>
 
-        {/* Full How-to-Use page link (md+ so mobile Row 1 stays at 4 utility icons) */}
+        {/* Full How-to-Use page link (md+ so mobile Row 1 stays compact) */}
         <Link
           href="/help"
-          aria-label="使い方・ヘルプ"
-          title="使い方・FAQページを開く"
+          aria-label={t("使い方・ヘルプ", "Help & Guide")}
+          title={t("使い方・FAQページを開く", "Open Help & FAQ")}
           className="hidden md:flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
         >
           <HelpCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span className="hidden xl:inline">使い方</span>
+          <span className="hidden xl:inline">{t("使い方", "Help")}</span>
         </Link>
 
         {/* Quick Help & Methodology modal */}
         <button
           type="button"
           onClick={onOpenMethodology}
-          aria-label="ヘルプ・仕様"
+          aria-label={t("ヘルプ・仕様", "Guide & Model")}
           className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 lg:px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)]"
-          title="クイックヘルプ・数理モデル・データ出典"
+          title={t("クイックヘルプ・数理モデル・データ出典", "Quick Guide, Model & Data Sources")}
         >
           <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span className="hidden xl:inline">仕様</span>
+          <span className="hidden xl:inline">{t("仕様", "Specs")}</span>
+        </button>
+
+        {/* Language Toggle (JA / EN) */}
+        <button
+          type="button"
+          onClick={toggleLocale}
+          aria-label={locale === "ja" ? "Switch to English" : "日本語に切替"}
+          title={locale === "ja" ? "Switch to English" : "日本語に切替"}
+          className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 text-[11px] font-semibold tracking-tight text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
+        >
+          <Globe className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+          <span>{locale === "ja" ? "EN" : "JA"}</span>
         </button>
 
         {/* Global Light/Dark Theme Toggle */}

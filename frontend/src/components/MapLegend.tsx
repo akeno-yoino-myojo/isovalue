@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLocale } from "@/lib/i18n";
 import type {
   AppMode,
   BuyerMetric,
@@ -56,8 +57,9 @@ export default function MapLegend({
   timelineBaseYear,
   isDark,
 }: MapLegendProps) {
+  const { t } = useLocale();
   const [mobileOpen, setMobileOpen] = React.useState(false);
-  let title = "穴場スコア（割安率）";
+  let title = t("穴場スコア（割安率）", "Undervalued Score (%)");
   let gradient = isDark
     ? "linear-gradient(90deg, #E15370 0%, #D98B36 25%, #64748B 50%, #2DBEAF 75%, #38BDF8 100%)"
     : "linear-gradient(90deg, #9F1239 0%, #D97706 25%, #CBD5E1 50%, #0D9488 75%, #0F4C5C 100%)";
@@ -65,114 +67,114 @@ export default function MapLegend({
   let showFloodSwatches = false;
 
   if (timelineActive && timelineViewMode === "price_delta_pct") {
-    title = `地価変化率（${timelineBaseYear}年比）`;
+    title = t(`地価変化率（${timelineBaseYear}年比）`, `Land Price Change (vs ${timelineBaseYear})`);
     gradient = isDark
       ? "linear-gradient(90deg, #F47284 0%, #64748B 22%, #2DD4BF 58%, #38BDF8 100%)"
       : "linear-gradient(90deg, #9F1239 0%, #CBD5E1 22%, #0D9488 58%, #1E3A5F 100%)";
     labels = ["-10%", "0%", "+35%+"];
   } else if (timelineActive && timelineViewMode === "teff_delta_min") {
-    title = `到達時間変化（${timelineBaseYear}年比）`;
+    title = t(`到達時間変化（${timelineBaseYear}年比）`, `Travel Time Change (vs ${timelineBaseYear})`);
     gradient = isDark
       ? "linear-gradient(90deg, #F47284 0%, #64748B 14%, #2DD4BF 55%, #38BDF8 100%)"
       : "linear-gradient(90deg, #9F1239 0%, #CBD5E1 14%, #0D9488 55%, #1E3A5F 100%)";
-    labels = ["+2分", "0分", "-12分"];
+    labels = [t("+2分", "+2m"), t("0分", "0m"), t("-12分", "-12m")];
   } else if (mode === "planner") {
     if (plannerMetric === "area_value_impact") {
-      title = "資産価値インパクト（セル別）";
+      title = t("資産価値インパクト（セル別）", "Land Value Impact (per cell)");
       gradient = isDark
         ? "linear-gradient(90deg, #F47284 0%, #64748B 50%, #2DD4BF 76%, #FCD34D 100%)"
         : "linear-gradient(90deg, #9F1239 0%, #CBD5E1 50%, #0D9488 78%, #0F4C5C 100%)";
-      labels = ["-80億", "0億", "+80億+"];
+      labels = [t("-80億", "-¥8B"), t("0億", "¥0"), t("+80億+", "+¥8B+")];
     } else if (plannerMetric === "time_benefit") {
-      title = "年間時間短縮便益（セル別）";
+      title = t("年間時間短縮便益（セル別）", "Annual Time Benefit (per cell)");
       gradient = isDark
         ? "linear-gradient(90deg, #F47284 0%, #64748B 50%, #2DD4BF 76%, #FCD34D 100%)"
         : "linear-gradient(90deg, #9F1239 0%, #CBD5E1 50%, #0D9488 78%, #1E3A5F 100%)";
-      labels = ["減少", "0", "+1.2億円/年+"];
+      labels = [t("減少", "Loss"), "0", t("+1.2億円/年+", "+¥120M/yr+")];
     } else if (plannerMetric === "beneficiary_pop") {
-      title = "受益人口密度（短縮エリア）";
+      title = t("受益人口密度（短縮エリア）", "Beneficiary Pop. Density");
       gradient = isDark
         ? "linear-gradient(90deg, #1E293B 0%, #0E7490 28%, #2DD4BF 58%, #FBBF24 82%, #F43F5E 100%)"
         : "linear-gradient(90deg, #E2E8F0 0%, #7DBED2 28%, #0D9488 58%, #D97706 82%, #9F1239 100%)";
-      labels = ["0", "1.2万", "2.5万+人/km²"];
+      labels = ["0", t("1.2万", "12k"), t("2.5万+人/km²", "25k+/km²")];
     } else if (plannerMetric === "delta_teff") {
-      title = "実質到達時間の変化（試算）";
+      title = t("実質到達時間の変化（試算）", "Travel Time Delta (sim)");
       gradient = isDark
         ? "linear-gradient(90deg, #F47284 0%, #64748B 14%, #2DD4BF 55%, #38BDF8 100%)"
         : "linear-gradient(90deg, #9F1239 0%, #CBD5E1 14%, #0D9488 55%, #1E3A5F 100%)";
-      labels = ["+2分", "0分", "-12分"];
+      labels = [t("+2分", "+2m"), t("0分", "0m"), t("-12分", "-12m")];
     } else if (plannerMetric === "pop_density") {
-      title = "人口密度（2025年推計）";
+      title = t("人口密度（2025年推計）", "Population Density (2025 est.)");
       gradient = isDark
         ? "linear-gradient(90deg, #1E293B 0%, #0E7490 28%, #2DD4BF 58%, #FBBF24 82%, #F43F5E 100%)"
         : "linear-gradient(90deg, #E2E8F0 0%, #7DBED2 28%, #0D9488 58%, #D97706 82%, #9F1239 100%)";
-      labels = ["0", "1.2万", "2.5万+人/km²"];
+      labels = ["0", t("1.2万", "12k"), t("2.5万+人/km²", "25k+/km²")];
     } else if (plannerMetric === "flood_risk") {
-      title = "洪水浸水想定（L2ランク）";
+      title = t("洪水浸水想定（L2ランク）", "Flood Depth Risk (L2 Rank)");
       showFloodSwatches = true;
     } else if (plannerMetric === "elevation") {
-      title = "標高（国土地理院 DEM）";
+      title = t("標高（国土地理院 DEM）", "Elevation (GSI DEM)");
       gradient = isDark
         ? "linear-gradient(90deg, #1E406C 0%, #0E7490 25%, #2DBEAF 55%, #D9A84C 82%, #B47844 100%)"
         : "linear-gradient(90deg, #93C5DA 0%, #64A5BE 25%, #78AF8C 55%, #D9A55C 82%, #925E34 100%)";
       labels = ["0m", "28m", "55m+"];
     } else {
-      title = "理論地価変化率（試算）";
+      title = t("理論地価変化率（試算）", "Projected Land Value Change");
       gradient = isDark
         ? "linear-gradient(90deg, #F47284 0%, #64748B 50%, #2DD4BF 76%, #FCD34D 100%)"
         : "linear-gradient(90deg, #9F1239 0%, #D97706 25%, #CBD5E1 50%, #3882A0 70%, #0F4C5C 100%)";
       labels = ["-25%", "0%", "+25%"];
     }
   } else if (useConstraintScale && buyerSortMode === "fastest") {
-    title = "条件内の到達時間（近いほど鮮やか）";
+    title = t("条件内の到達時間（近いほど鮮やか）", "Matched Travel Time (faster = vivid)");
     gradient = isDark
       ? "linear-gradient(90deg, #38BDF8 0%, #2DD4BF 28%, #64748B 62%, #475569 100%)"
       : "linear-gradient(90deg, #0D9488 0%, #1E3A5F 30%, #64748B 65%, #CBD5E1 100%)";
-    labels = ["近い", "中間", "遠い"];
+    labels = [t("近い", "Fast"), t("中間", "Mid"), t("遠い", "Slow")];
   } else if (useConstraintScale && buyerSortMode === "cheapest") {
-    title = "条件内の地価（安いほど鮮やか）";
+    title = t("条件内の地価（安いほど鮮やか）", "Matched Land Price (cheaper = vivid)");
     gradient = isDark
       ? "linear-gradient(90deg, #2DD4BF 0%, #38BDF8 32%, #EAB355 68%, #E15370 100%)"
       : "linear-gradient(90deg, #0F766E 0%, #0D9488 35%, #D97706 70%, #9F1239 100%)";
-    labels = ["安い", "中間", "高い"];
+    labels = [t("安い", "Low"), t("中間", "Mid"), t("高い", "High")];
   } else if (metric === "t_eff") {
-    title = "実質到達時間（T_eff）";
+    title = t("実質到達時間（T_eff）", "Effective Travel Time (T_eff)");
     gradient = isDark
       ? "linear-gradient(90deg, #38BDF8 0%, #2DBEAF 34%, #EAB355 64%, #D66652 86%, #784A58 100%)"
       : "linear-gradient(90deg, #0F766E 0%, #2D9B80 32%, #D9A03E 62%, #B94E34 84%, #64303A 100%)";
-    labels = ["12分", "45分", "85分+"];
+    labels = [t("12分", "12m"), t("45分", "45m"), t("85分+", "85m+")];
   } else if (metric === "land_price") {
-    title = "公示地価（対数スケール）";
+    title = t("公示地価（対数スケール）", "Official Land Price (log)");
     gradient = isDark
       ? "linear-gradient(90deg, #33506C 0%, #3896B6 32%, #7DC4E0 62%, #EAA84C 82%, #EB6076 100%)"
       : "linear-gradient(90deg, #DBEAF0 0%, #7DAFC2 28%, #1E3A5F 56%, #B45309 80%, #881337 100%)";
-    labels = ["10万", "60万", "320万+円/㎡"];
+    labels = [t("10万", "¥100k"), t("60万", "¥600k"), t("320万+円/㎡", "¥3.2M+/㎡")];
   } else if (metric === "pop_density") {
-    title = "人口密度（2025年推計）";
+    title = t("人口密度（2025年推計）", "Population Density (2025 est.)");
     gradient = isDark
       ? "linear-gradient(90deg, #1E293B 0%, #0E7490 28%, #2DD4BF 58%, #FBBF24 82%, #F43F5E 100%)"
       : "linear-gradient(90deg, #E2E8F0 0%, #7DBED2 28%, #0D9488 58%, #D97706 82%, #9F1239 100%)";
-    labels = ["0", "1.2万", "2.5万+人/km²"];
+    labels = ["0", t("1.2万", "12k"), t("2.5万+人/km²", "25k+/km²")];
   } else if (metric === "pop_change_2040") {
-    title = "将来人口増減率（2025→2040）";
+    title = t("将来人口増減率（2025→2040）", "Pop. Change (2025→2040)");
     gradient = isDark
       ? "linear-gradient(90deg, #E15370 0%, #D98B36 45%, #64748B 62.5%, #2DD4BF 82%, #38BDF8 100%)"
       : "linear-gradient(90deg, #9F1239 0%, #D97706 40%, #CBD5E1 62.5%, #0D9488 82%, #1E3A5F 100%)";
     labels = ["-25%", "0%", "+15%+"];
   } else if (metric === "elderly_pct") {
-    title = "高齢化率（65歳以上・2025）";
+    title = t("高齢化率（65歳以上・2025）", "Elderly Ratio (65+, 2025)");
     gradient = isDark
       ? "linear-gradient(90deg, #2DD4BF 0%, #38BDF8 40%, #FBBF24 72%, #F43F5E 100%)"
       : "linear-gradient(90deg, #0F766E 0%, #7DAFC2 40%, #D97706 72%, #9F1239 100%)";
     labels = ["12%", "26%", "40%+"];
   } else if (metric === "elevation") {
-    title = "標高（国土地理院 DEM）";
+    title = t("標高（国土地理院 DEM）", "Elevation (GSI DEM)");
     gradient = isDark
       ? "linear-gradient(90deg, #1E406C 0%, #0E7490 25%, #2DBEAF 55%, #D9A84C 82%, #B47844 100%)"
       : "linear-gradient(90deg, #93C5DA 0%, #64A5BE 25%, #78AF8C 55%, #D9A55C 82%, #925E34 100%)";
     labels = ["0m", "28m", "55m+"];
   } else if (metric === "flood_risk") {
-    title = "洪水浸水想定（L2ランク）";
+    title = t("洪水浸水想定（L2ランク）", "Flood Depth Risk (L2 Rank)");
     showFloodSwatches = true;
   }
 
@@ -207,7 +209,7 @@ export default function MapLegend({
               : gradient,
           }}
         />
-        <span>凡例</span>
+        <span>{t("凡例", "Legend")}</span>
         <span className="text-[9px] tabular-nums text-[var(--accent)]">Res {lodRes}</span>
       </button>
 
@@ -256,7 +258,7 @@ export default function MapLegend({
         {hazardOverlay.flood && !showFloodSwatches && (
           <div className="mt-2 border-t border-[var(--border-hairline)] pt-1.5">
             <div className="mb-1 text-[9px] font-semibold text-[var(--text-muted)]">
-              重ねるハザードマップ: 洪水浸水深（L2）
+              {t("重ねるハザードマップ: 洪水浸水深（L2）", "GSI Hazard Overlay: Flood Depth (L2)")}
             </div>
             <div className="grid grid-cols-5 gap-1 text-[9px] text-[var(--text-secondary)] tabular-nums">
               {FLOOD_SWATCHES.map((s) => (
@@ -275,9 +277,9 @@ export default function MapLegend({
         {mode === "buyer" && showIsochrones && (
           <div className="mt-2 border-t border-[var(--border-hairline)] pt-1.5">
             <div className="mb-1 flex items-center justify-between text-[10px] text-[var(--text-muted)]">
-              <span>等時線（T_eff）</span>
+              <span>{t("等時線（T_eff）", "Isochrones (T_eff)")}</span>
               {isochroneFocus && (
-                <span className="text-[9px] font-semibold text-[var(--accent)]">強調中</span>
+                <span className="text-[9px] font-semibold text-[var(--accent)]">{t("強調中", "Focused")}</span>
               )}
             </div>
             <div className="flex items-center justify-between text-[10px] text-[var(--text-secondary)] tabular-nums">

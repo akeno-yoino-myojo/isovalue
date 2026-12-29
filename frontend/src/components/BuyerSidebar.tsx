@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { formatManYenPerSqm } from "@/lib/colors";
 import { estimateHousingCosts } from "@/lib/housingEstimate";
+import { useLocale } from "@/lib/i18n";
 import DualRangeSlider from "./DualRangeSlider";
 import LineSearchCombobox from "./LineSearchCombobox";
 import type {
@@ -86,6 +87,7 @@ export default function BuyerSidebar({
   destLabel,
   resolvedAddresses,
 }: BuyerSidebarProps) {
+  const { t } = useLocale();
   const top10 = React.useMemo(() => {
     const arr = [...matchedCells];
     if (sortMode === "fastest") {
@@ -310,7 +312,7 @@ export default function BuyerSidebar({
           >
             <span className="flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              洪水浸水想定なしのみ（L2基準）
+              {t("洪水浸水想定なしのみ（L2基準）", "Flood-free areas only (L2)")}
             </span>
             <span className="text-[9px] font-semibold">
               {excludeFloodRisk ? "ON" : "OFF"}
@@ -321,9 +323,9 @@ export default function BuyerSidebar({
         {/* 3-way sort & map highlight selector */}
         <div className="grid grid-cols-3 rounded border border-[var(--border-strong)] bg-[var(--bg-subtle)] p-0.5">
           {[
-            { id: "fastest" as const, label: "近い順", icon: Clock },
-            { id: "cheapest" as const, label: "安い順", icon: Landmark },
-            { id: "undervalued" as const, label: "割安順", icon: TrendingDown },
+            { id: "fastest" as const, label: t("近い順", "Fastest"), icon: Clock },
+            { id: "cheapest" as const, label: t("安い順", "Cheapest"), icon: Landmark },
+            { id: "undervalued" as const, label: t("割安順", "Best Value"), icon: TrendingDown },
           ].map((item) => {
             const Icon = item.icon;
             const active = sortMode === item.id;
@@ -350,9 +352,11 @@ export default function BuyerSidebar({
           <div className="flex items-center justify-between text-[10px]">
             <span className="flex items-center gap-1 text-[var(--text-muted)]">
               <Route className="h-3 w-3" strokeWidth={1.75} />
-              沿線（路線）で絞る
+              {t("沿線（路線）で絞る", "Filter by Rail Line")}
             </span>
-            <span className="tabular-nums text-[var(--text-faint)]">全{lines.length}路線</span>
+            <span className="tabular-nums text-[var(--text-faint)]">
+              {t(`全${lines.length}路線`, `${lines.length} lines`)}
+            </span>
           </div>
           <LineSearchCombobox
             lines={lines}
@@ -360,7 +364,7 @@ export default function BuyerSidebar({
             onSelect={onSelectBuyerLine}
             timeslot={timeslot}
             allowClear
-            emptyLabel="すべての路線"
+            emptyLabel={t("すべての路線", "All Lines")}
           />
         </div>
 

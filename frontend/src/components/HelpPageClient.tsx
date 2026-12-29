@@ -17,6 +17,7 @@ import {
   Download,
   ExternalLink,
   Footprints,
+  Globe,
   HelpCircle,
   History,
   Home,
@@ -36,6 +37,8 @@ import {
   TrendingDown,
   Zap,
 } from "lucide-react";
+import { useLocale } from "@/lib/i18n";
+import IsoValueLogo from "./IsoValueLogo";
 
 interface SectionItem {
   id: string;
@@ -107,6 +110,7 @@ const FAQ_ITEMS = [
 ];
 
 export default function HelpPageClient() {
+  const { t, locale, toggleLocale } = useLocale();
   const [isDark, setIsDark] = React.useState(false);
   const [openFaq, setOpenFaq] = React.useState<number | null>(0);
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
@@ -150,25 +154,33 @@ export default function HelpPageClient() {
             href="/"
             className="flex shrink-0 items-center gap-2 rounded-sm transition-opacity hover:opacity-85"
           >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[var(--accent)] text-[var(--accent-fg)]">
-              <TrainFront className="h-4 w-4" strokeWidth={1.75} />
-            </div>
+            <IsoValueLogo className="h-7 w-7 shrink-0" />
             <span className="whitespace-nowrap font-sans text-sm font-semibold tracking-tight text-[var(--text-primary)]">
               IsoValue
             </span>
           </Link>
           <span className="text-[var(--text-faint)]">/</span>
           <span className="truncate text-xs font-medium text-[var(--text-secondary)]">
-            使い方・ヘルプ
+            {t("使い方・ヘルプ", "Help & Guide")}
           </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
+            onClick={toggleLocale}
+            aria-label={locale === "ja" ? "Switch to English" : "日本語に切替"}
+            title={locale === "ja" ? "Switch to English" : "日本語に切替"}
+            className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 text-[11px] font-semibold tracking-tight text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
+          >
+            <Globe className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+            <span>{locale === "ja" ? "EN" : "JA"}</span>
+          </button>
+          <button
+            type="button"
             onClick={handleToggleTheme}
-            aria-label={isDark ? "ライトモードに切替" : "ダークモードに切替"}
-            title={isDark ? "ライトモードに切替" : "ダークモードに切替"}
+            aria-label={isDark ? t("ライトモードに切替", "Switch to Light Mode") : t("ダークモードに切替", "Switch to Dark Mode")}
+            title={isDark ? t("ライトモードに切替", "Switch to Light Mode") : t("ダークモードに切替", "Switch to Dark Mode")}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
           >
             {isDark ? (
@@ -182,7 +194,7 @@ export default function HelpPageClient() {
             className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-[var(--accent)] bg-[var(--accent)] px-2.5 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span>アプリに戻る</span>
+            <span>{t("アプリに戻る", "Back to App")}</span>
           </Link>
         </div>
       </header>
@@ -214,7 +226,7 @@ export default function HelpPageClient() {
         <aside className="sticky top-[74px] hidden w-[220px] shrink-0 self-start lg:block">
           <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
             <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
-              目次
+              {t("目次", "Contents")}
             </div>
             <ul className="space-y-0.5">
               {SECTIONS.map((s) => {
@@ -265,10 +277,13 @@ export default function HelpPageClient() {
               <span className="text-[var(--text-muted)]">首都圏1都3県 / 124路線・1,501駅</span>
             </div>
             <h1 className="mt-2.5 text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
-              IsoValue 使い方・ヘルプ
+              {t("IsoValue 使い方・ヘルプ", "IsoValue User Guide & Help")}
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-              公共交通の「実質到達時間（T_eff）」と地価データを掛け合わせ、割安エリア探索とダイヤ改正・路線新設の経済効果試算を行うための操作リファレンスです。
+              {t(
+                "公共交通の「実質到達時間（T_eff）」と地価データを掛け合わせ、割安エリア探索とダイヤ改正・路線新設の経済効果試算を行うための操作リファレンスです。",
+                "Operational reference for exploring undervalued neighborhoods and simulating transit frequency, speed, and feeder-bus economic impacts using effective travel time (T_eff) and open land-value data."
+              )}
             </p>
 
             {/* 3 Quick Scenario Launchers */}

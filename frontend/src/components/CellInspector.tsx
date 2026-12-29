@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { FLOOD_RANK_LABELS, formatManYenPerSqm, formatPriceYen } from "@/lib/colors";
 import { estimateHousingCosts } from "@/lib/housingEstimate";
+import { useLocale } from "@/lib/i18n";
 import type {
   AppMode,
   ComputedCell,
@@ -102,6 +103,7 @@ export default function CellInspector({
   timelineBaseYear = 2016,
   onBackToList,
 }: CellInspectorProps) {
+  const { t } = useLocale();
   const [propertyCategory, setPropertyCategory] = React.useState<PropertyCategory>("rent");
   const [sectionsOpen, setSectionsOpen] = React.useState(false);
   const [visibleSections, setVisibleSections] =
@@ -210,12 +212,12 @@ export default function CellInspector({
               className="flex items-center gap-0.5 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[9px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               <SlidersHorizontal className="h-2.5 w-2.5" strokeWidth={1.75} />
-              表示
+              {t("表示", "Fields")}
             </button>
             {sectionsOpen && (
               <div className="absolute right-0 top-[24px] z-30 w-[184px] rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 space-y-1">
                 <div className="px-1 text-[9px] font-semibold text-[var(--text-muted)]">
-                  詳細パネルの表示項目
+                  {t("詳細パネルの表示項目", "Visible Detail Sections")}
                 </div>
                 {SECTION_OPTIONS.map((opt) => (
                   <label
@@ -516,9 +518,9 @@ export default function CellInspector({
           <div className="flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-primary)]">
               <Users className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.75} />
-              エリア基本情報（人口・地形・防災）
+              {t("エリア基本情報（人口・地形・防災）", "Area Profile (Pop / Terrain / Hazard)")}
             </h3>
-            <span className="text-[9px] text-[var(--text-faint)]">国交省・国土地理院</span>
+            <span className="text-[9px] text-[var(--text-faint)]">{t("国交省・国土地理院", "MLIT / GSI")}</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5 tabular-nums text-[10px]">
             {cell.pop !== undefined && (

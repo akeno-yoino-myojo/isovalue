@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Calendar, Pause, Play, X } from "lucide-react";
+import { useLocale } from "@/lib/i18n";
 import type { TimelineEvent, TimelineViewMode } from "@/lib/dataProvider/types";
 
 interface TimelineBarProps {
@@ -35,6 +36,7 @@ export default function TimelineBar({
   events,
   onClose,
 }: TimelineBarProps) {
+  const { t } = useLocale();
   const minYear = years[0] ?? 2016;
   const maxYear = years[years.length - 1] ?? 2026;
   const span = Math.max(1, maxYear - minYear);
@@ -66,7 +68,7 @@ export default function TimelineBar({
           <div className="flex items-center gap-1 pl-1">
             <Calendar className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.75} />
             <span className="text-sm font-bold text-[var(--text-primary)] tabular-nums">
-              {year}年
+              {t(`${year}年`, `${year}`)}
             </span>
           </div>
           {activeEvent && (
@@ -79,9 +81,9 @@ export default function TimelineBar({
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-subtle)] p-0.5">
             {[
-              { id: "snapshot" as const, label: "通常指標" },
-              { id: "price_delta_pct" as const, label: "地価変化(%)" },
-              { id: "teff_delta_min" as const, label: "時間変化(分)" },
+              { id: "snapshot" as const, label: t("通常指標", "Snapshot") },
+              { id: "price_delta_pct" as const, label: t("地価変化(%)", "Price Δ%") },
+              { id: "teff_delta_min" as const, label: t("時間変化(分)", "Time Δm") },
             ].map((item) => (
               <button
                 key={item.id}
@@ -105,7 +107,7 @@ export default function TimelineBar({
             >
               {[2016, 2018, 2020, 2022].map((y) => (
                 <option key={y} value={y} className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
-                  {y}年比
+                  {t(`${y}年比`, `vs ${y}`)}
                 </option>
               ))}
             </select>
